@@ -3,9 +3,8 @@ import ApplicationServices
 import IOKit.hid
 import os
 
-// 🚨 2026-09-23 (#10): 청소가 "어떻게" 끝났는지 macOS 로그에 남긴다. 끝나는 경로가 여섯 개
-// (버튼 · 180초 카운트다운 · ⌘⇧9 · 190초 안전 타이머 · 195초 강제 종료 · 화면 소실)인데 기록이
-// 한 줄도 없어서, "늦게 풀렸다" 같은 제보를 받아도 어느 층이 동작했는지 알 수 없었다.
+// 2026-09-23 (#10): 청소가 늦게 끝났다는 제보를 확인할 수 있도록 종료 이유를 macOS 로그에 남긴다.
+// 2026-12-12: 키보드 차단이 꺼졌을 때의 종료도 따로 기록한다.
 // 🔒 키 입력 내용은 어떤 경우에도 기록하지 않는다 — 이 앱은 키보드 전체를 가로챈다.
 // 🔒 이벤트탭 콜백 안에서는 로그를 찍지 않는다 — 키마다 도는 경로라 느려지면 macOS 가 탭을 끊는다.
 //    콜백에서 생긴 일(탭이 꺼졌다 다시 켜짐)은 숫자만 세 두었다가 종료 때 한 줄로 남긴다.
@@ -23,6 +22,7 @@ enum FinishReason: String {
     case shortcut = "shortcut"
     case safetyTimer = "safety-timer"
     case screensGone = "screens-gone"
+    case tapLost = "tap-lost"
 }
 
 // 🚨 2026-08-12 오너 결정: 청소 시간을 5분 → 3분으로 확정.
@@ -474,10 +474,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var isCleaning = false
     var isFinishing = false
     var lastCountdownText = "" // 2026-08-12 최적화: 값이 안 바뀌었으면 화면을 다시 그리지 않기 위한 비교용
-    // 2026-09-23 (#10): 종료 로그용. 시작 시각은 단조 시계로 잰다(벽시계는 사용자가 바꿀 수 있다).
-    var cleaningStartedAt: DispatchTime?
-    // 이벤트탭이 macOS 에 의해 꺼졌다가 다시 켜진 횟수 — 콜백 안에서는 세기만 한다(위 🔒 참조).
-    var tapReenableCount = 0
+    var session: CleaningSession?
 
     // 🚨 2026-08-12: 모든 모니터에 같은 내용을 표시하므로 단일 필드가 아니라 배열로 관리
     var countdownViews: [CountdownView] = []
@@ -635,7 +632,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if !startEventTap() {
-            appLog.error("quit: CGEvent.tapCreate failed")
+            appLog.error("quit: could not activate keyboard event tap")
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = Strings.tapFailedTitle
@@ -649,7 +646,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         isCleaning = true
         remainingSeconds = totalSeconds
-        cleaningStartedAt = .now()
+        session = CleaningSession(duration: totalSeconds)
         appLog.notice("cleaning started: screens=\(self.overlayWindows.count, privacy: .public) theme=\(self.theme.id, privacy: .public) art=\(self.themeArt != nil, privacy: .public) limit=\(totalSeconds, privacy: .public)s")
         startTimers()
         startSafetyTimer()
@@ -942,10 +939,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 카운트다운은 몇십 ms 늦어도 눈에 띄지 않는다.
         // 2026-11-17 (#16): 점 애니메이션 타이머를 없앴다(제목은 이제 바뀌지 않는다).
         let countdown = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
-            guard let self = self else { return }
-            self.remainingSeconds -= 1
-            if self.remainingSeconds <= 0 {
+            guard let self, self.isCleaning, let session = self.session else { return }
+            // 2026-12-12: 화면 재구성 중 누락된 타이머 호출도 실제 경과 시간에 포함한다.
+            self.remainingSeconds = session.remainingSeconds(at: .now())
+            if self.remainingSeconds == 0 {
                 self.finishCleaning(reason: .countdown)
+                return
+            }
+            // 중지 알림 없이 탭이 사라져도 차단 중으로 계속 표시하지 않는다.
+            guard let tap = self.eventTap, Self.tapIsActive(tap) else {
+                self.finishCleaning(reason: .tapLost)
                 return
             }
             self.updateCountdownLabels()
@@ -989,22 +992,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // 2026-09-23 (#10): 끝난 순간의 경과 시간은 여기서 재고, 기록은 키보드를 푼 **뒤에** 남긴다
         // (차단 해제가 늘 먼저다 — 로그가 그 앞을 가로막을 이유가 없다).
-        let elapsed = cleaningStartedAt.map {
-            Double(DispatchTime.now().uptimeNanoseconds - $0.uptimeNanoseconds) / 1_000_000_000
-        } ?? -1
+        let elapsed = session?.elapsedSeconds(at: .now()) ?? -1
 
         countdownTimer?.invalidate()
         safetyTimer?.invalidate()
         countdownTimer = nil
         safetyTimer = nil
         stopEventTap()
-        // 어느 장치가 끝냈는지 · 시작 뒤 몇 초였는지 · 탭이 몇 번 끊겼는지.
-        appLog.notice("cleaning finished: reason=\(reason.rawValue, privacy: .public) elapsed=\(elapsed, format: .fixed(precision: 1), privacy: .public)s tapReenabled=\(self.tapReenableCount, privacy: .public)")
+        // 어느 장치가 끝냈는지 · 시작 뒤 몇 초였는지 · 탭을 몇 번 다시 켰는지.
+        appLog.notice("cleaning finished: reason=\(reason.rawValue, privacy: .public) elapsed=\(elapsed, format: .fixed(precision: 1), privacy: .public)s tapReenabled=\(self.session?.recoveries ?? 0, privacy: .public)")
         closeOverlayWindows()
         NSApp.terminate(nil)
     }
 
     // MARK: - Keyboard blocking
+
+    private static func tapIsActive(_ tap: CFMachPort) -> Bool {
+        CFMachPortIsValid(tap) && CGEvent.tapIsEnabled(tap: tap)
+    }
+
+    private func recoverEventTap() {
+        guard isCleaning, !isFinishing else { return }
+        if let tap = eventTap, CFMachPortIsValid(tap),
+           session?.recoverTap(enable: { CGEvent.tapEnable(tap: tap, enable: true) },
+                               isEnabled: { Self.tapIsActive(tap) }) == true { return }
+        // 탭 콜백이 반환된 뒤에만 런루프 소스와 창을 정리한다.
+        DispatchQueue.main.async { self.finishCleaning(reason: .tapLost) }
+    }
 
     func startEventTap() -> Bool {
         let eventMask: CGEventMask =
@@ -1028,11 +1042,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
                     if let refcon = refcon {
                         let delegate = Unmanaged<AppDelegate>.fromOpaque(refcon).takeUnretainedValue()
-                        if let tap = delegate.eventTap {
-                            CGEvent.tapEnable(tap: tap, enable: true)
-                        }
-                        // 2026-09-23 (#10): 여기서는 세기만 한다(정수 증가 — 할당 없음). 로그는 종료 때.
-                        delegate.tapReenableCount += 1
+                        delegate.recoverEventTap()
                     }
                     return Unmanaged.passUnretained(event)
                 }
@@ -1083,11 +1093,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return false
         }
 
+        guard let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
+            CGEvent.tapEnable(tap: tap, enable: false)
+            return false
+        }
         eventTap = tap
-        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
         runLoopSource = source
         CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
+        guard Self.tapIsActive(tap) else {
+            stopEventTap()
+            return false
+        }
         return true
     }
 

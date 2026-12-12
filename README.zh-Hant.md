@@ -6,7 +6,7 @@
 
 [한국어](README.md#korean) · [English](README.md#english) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · **繁體中文**
 
-> **基準日期：** 2026-12-01
+> **基準日期：** 2026-12-12
 > **狀態：** **v1.4 已發布** — 可在 [Releases](https://github.com/Hyunjin-Cho/ddaka/releases) 下載（應用程式與 DMG 皆已通過 Apple 公證）
 
 <!-- 2026-11-18 (#27): README.md(한국어·영어)의 중국어 번체판(대만 표기). README.md 를 고치면 이 파일도 같이 고친다.
@@ -128,7 +128,8 @@
 ```
 
 - `reason=` 後面的字就是結束原因 — `done-button`（完成按鈕）· `countdown`（3 分鐘）· `shortcut`（⌘⇧9）·
-  `safety-timer`（190 秒安全計時器）· `screens-gone`（所有顯示器都不見了）
+  `safety-timer`（190 秒安全計時器）· `screens-gone`（所有顯示器都不見了） ·
+  `tap-lost`（鍵盤攔截已停止，清潔結束）
 - 如果 195 秒強制結束生效，會看到 `hard kill`
 - 從 v1.3 起，開始的那一行還會加上 `theme=`（顯示了哪幅插畫）和 `art=`（是否載入成功 — `false` 表示退回了素色天藍背景）
 - 🔒 **絕不記錄按鍵內容。** 只記錄應用程式自己做了什麼 — 開始與結束、結束原因、權限狀態

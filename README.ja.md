@@ -6,7 +6,7 @@
 
 [한국어](README.md#korean) · [English](README.md#english) · **日本語** · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md)
 
-> **基準日:** 2026-12-01
+> **基準日:** 2026-12-12
 > **状態:** **v1.4 公開中** — [Releases](https://github.com/Hyunjin-Cho/ddaka/releases) からダウンロードできます（アプリ・DMG ともに Apple の公証済み）
 
 <!-- 2026-11-18 (#27): README.md(한국어·영어)의 일본어판. README.md 를 고치면 이 파일도 같이 고친다.
@@ -132,7 +132,8 @@ v1.2 から、ddaka は**清掃がどう終わったか**を macOS のログに�
 ```
 
 - `reason=` のあとの言葉が終わった理由です — `done-button`（完了ボタン）· `countdown`（3 分）· `shortcut`（⌘⇧9）·
-  `safety-timer`（190 秒の安全タイマー）· `screens-gone`（ディスプレイがすべてなくなった）
+  `safety-timer`（190 秒の安全タイマー）· `screens-gone`（ディスプレイがすべてなくなった） ·
+  `tap-lost`（キーボードのブロックが解除されたため終了）
 - 195 秒の強制終了が働いたときは `hard kill` と出ます
 - v1.3 からは、開始の行に `theme=`（どのイラストを出したか）と `art=`（読み込めたか — `false` なら無地の空色に切り替わった）も付きます
 - 🔒 **キー入力は一切記録しません。** 記録するのはアプリ自身がしたことだけです — 開始と終了、終わった理由、許可の状態

@@ -10,6 +10,7 @@ let package = Package(
             path: "Sources/ddaka",
             // 🚨 2026-08-12: 입력 모니터링 권한을 요청하려면 IOKit(IOHIDRequestAccess)이 필요
             linkerSettings: [.linkedFramework("IOKit")]
-        )
+        ),
+        .testTarget(name: "ddakaTests", dependencies: ["ddaka"])
     ]
 )

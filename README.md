@@ -8,7 +8,7 @@
 
 **한국어** · [English](#english) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md)
 
-> **기준일:** 2026-12-01
+> **기준일:** 2026-12-12
 > **상태:** **v1.4 공개 배포 중** — [Releases](https://github.com/Hyunjin-Cho/ddaka/releases)에서 받을 수 있습니다 (앱·DMG 모두 Apple 공증 완료)
 
 <!-- 🔒 2026-09-22 (PR #1 리뷰 F-3): 이 상태 줄과 아래 "v1.1부터는 …" 문장은 반드시 같이 움직인다.
@@ -192,7 +192,8 @@ v1.2부터 닦아는 청소가 **어떻게 끝났는지**를 macOS 로그에 남
 ```
 
 - `reason=` 뒤가 종료 이유입니다 — `done-button`(버튼) · `countdown`(3분) · `shortcut`(⌘⇧9) ·
-  `safety-timer`(190초 안전 타이머) · `screens-gone`(화면이 모두 사라짐)
+  `safety-timer`(190초 안전 타이머) · `screens-gone`(화면이 모두 사라짐) ·
+  `tap-lost`(키보드 차단이 꺼져 청소를 종료함)
 - 195초 강제 종료가 동작했다면 `hard kill` 이 남습니다
 - v1.3부터 시작 줄에 `theme=` (그날 나온 그림의 이름)과 `art=` (그림을 읽었는지 — `false` 면 하늘색 바탕으로 물러난 것)가 함께 남습니다
 - 🔒 **키 입력 내용은 기록하지 않습니다.** 남는 것은 시작·종료, 종료 이유, 권한 상태 같은 앱의 동작뿐입니다
@@ -263,7 +264,7 @@ v1.2부터 닦아는 청소가 **어떻게 끝났는지**를 macOS 로그에 남
 
 [한국어](#korean) · **English** · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md)
 
-> **As of:** 2026-12-01
+> **As of:** 2026-12-12
 > **Status:** **v1.4 is out** — get it from [Releases](https://github.com/Hyunjin-Cho/ddaka/releases) (both the app and the DMG are notarized by Apple)
 
 A macOS utility that **blocks the whole keyboard** while it runs, so keys you press by accident
@@ -397,7 +398,8 @@ released late or something looked wrong, run this in Terminal and attach the out
 ```
 
 - The word after `reason=` is why it ended — `done-button` · `countdown` (3 minutes) · `shortcut` (⌘⇧9) ·
-  `safety-timer` (the 190-second safety timer) · `screens-gone` (every display disappeared)
+  `safety-timer` (the 190-second safety timer) · `screens-gone` (every display disappeared) ·
+  `tap-lost` (keyboard blocking became unavailable)
 - If the 195-second hard stop fired, you will see `hard kill`
 - Since v1.3 the start line also carries `theme=` (which illustration was shown) and `art=` (whether it loaded — `false` means it fell back to the plain sky-blue background)
 - 🔒 **Keystrokes are never logged.** Only what the app itself did is recorded — start and end,

@@ -4,7 +4,7 @@
 
 **한국어** · [English](#english)
 
-> **기준일:** 2026-11-18
+> **기준일:** 2026-12-12
 
 <!-- 2026-11-18 (#23): README 의 「빌드」·「외부 배포 (Apple 공증)」·「구조」 절을 글 그대로 옮겼다. 상대 경로 링크만 ../ 를 붙였다. -->
 
@@ -162,6 +162,8 @@ bash release.sh
 | `README.ja.md` · `README.zh-Hans.md` · `README.zh-Hant.md` | `README.md` 의 일본어 · 중국어 간체 · 중국어 번체판 (2026-11-18). `README.md` 를 고치면 같이 고칩니다 |
 | `docs/BUILDING.md` | 이 문서 — 빌드 · 배포 · 구조 (2026-11-18 README 에서 옮김, #23) |
 | `Sources/ddaka/main.swift` | 앱 로직 — 키보드 차단 · 창 · 타이머 · 청소 화면 배치 |
+| `Sources/ddaka/CleaningSession.swift` | 경과 시간으로 남은 초 계산 · 키보드 차단 복구 확인 |
+| `Tests/ddakaTests/CleaningSessionTests.swift` | `swift test`로 타이머 지연과 복구 성공·실패 검사. 키보드 차단은 켜지 않음 |
 | `Sources/ddaka/Themes.swift` | 청소 화면 테마 — 장면 10개의 표(글자·버튼 자리, 글자색) · 그림·글꼴 읽기 (v1.3) |
 | `Package.swift` | SPM 설정 |
 | `Info.plist` | 번들 정보 |
@@ -199,7 +201,7 @@ bash release.sh
 
 [한국어](#korean) · **English**
 
-> **As of:** 2026-11-18
+> **As of:** 2026-12-12
 
 How to use the app is in the [README](../README.md#english). This document is for people who build it themselves or make a release.
 
@@ -355,6 +357,8 @@ Apple's guide: [Notarizing macOS software before distribution](https://developer
 | `README.ja.md` · `README.zh-Hans.md` · `README.zh-Hant.md` | Japanese, Simplified Chinese and Traditional Chinese versions of `README.md` (2026-11-18). Update them whenever `README.md` changes |
 | `docs/BUILDING.md` | This document — build, release and layout (moved out of the README on 2026-11-18, #23) |
 | `Sources/ddaka/main.swift` | App logic — keyboard blocking, windows, timers, cleaning-screen layout |
+| `Sources/ddaka/CleaningSession.swift` | Elapsed-time countdown and keyboard blocking recovery checks |
+| `Tests/ddakaTests/CleaningSessionTests.swift` | Run `swift test` to check missed ticks and simulated recovery without blocking the keyboard |
 | `Sources/ddaka/Themes.swift` | Cleaning-screen themes — the table of 10 scenes (where the text and button go, text colour) and loading of art and fonts (v1.3) |
 | `Package.swift` | SwiftPM manifest |
 | `Info.plist` | Bundle information |
