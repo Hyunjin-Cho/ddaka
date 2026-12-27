@@ -8,7 +8,7 @@
 
 **한국어** · [English](#english) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md)
 
-> **기준일:** 2026-12-12
+> **기준일:** 2026-12-27
 > **상태:** **v1.5 공개 배포 중** — [Releases](https://github.com/Hyunjin-Cho/ddaka/releases)에서 받을 수 있습니다 (앱·DMG 모두 Apple 공증 완료)
 
 <!-- 🔒 2026-09-22 (PR #1 리뷰 F-3): 이 상태 줄과 아래 "v1.1부터는 …" 문장은 반드시 같이 움직인다.
@@ -161,7 +161,7 @@ macOS 기본 앱 '단축어' 검색 (보라색배경 아이콘)
 | 밝기·볼륨 등 미디어 키 | 차단 |
 | Touch ID 키 | **통과 — macOS 가 처리하는 정상 동작.** 한 번 누르면 화면이 잠기고, 빠르게 세 번 누르면 「손쉬운 사용 단축키」 창이 뜹니다. 잠금을 풀면 청소 화면이 그대로 이어집니다 |
 | 🌐(fn) 키 | **통과** — 청소 화면에는 입력 칸이 없어서 그대로 지나갑니다 |
-| Cmd + Shift + 9 (⌘⇧9) | 앱이 감지해 **즉시 종료** (다른 앱에는 전달하지 않음) |
+| Cmd + Shift + 9 (⌘⇧9) | 앱이 감지해 **즉시 종료** (다른 앱에는 전달하지 않음). ⌥·⌃ 가 함께 눌려 있거나 꾹 눌러 반복되는 입력이면 종료하지 않습니다 |
 | 마우스 · 트랙패드 | 차단하지 않음 |
 
 ## 안전장치
@@ -264,7 +264,7 @@ v1.2부터 닦아는 청소가 **어떻게 끝났는지**를 macOS 로그에 남
 
 [한국어](#korean) · **English** · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md)
 
-> **As of:** 2026-12-12
+> **As of:** 2026-12-27
 > **Status:** **v1.5 is out** — get it from [Releases](https://github.com/Hyunjin-Cho/ddaka/releases) (both the app and the DMG are notarized by Apple)
 
 A macOS utility that **blocks the whole keyboard** while it runs, so keys you press by accident
@@ -369,7 +369,7 @@ Now **⌘⇧9** → **Start** in the confirmation → cleaning starts; **⌘⇧9
 | Media keys (brightness, volume, …) | Blocked |
 | Touch ID key | **Passes through — macOS handles it, which is normal.** One press locks the screen; three quick presses open the Accessibility Shortcuts panel. Unlock and the cleaning screen carries on |
 | 🌐 (fn) key | **Passes through** — the cleaning screen has no text field, so the press simply goes by |
-| Cmd + Shift + 9 (⌘⇧9) | Caught by the app to **quit immediately** (never passed to other apps) |
+| Cmd + Shift + 9 (⌘⇧9) | Caught by the app to **quit immediately** (never passed to other apps). It does not quit when ⌥ or ⌃ is also down, or while the keys are held and repeating |
 | Mouse / trackpad | Not blocked |
 
 ## Safety nets

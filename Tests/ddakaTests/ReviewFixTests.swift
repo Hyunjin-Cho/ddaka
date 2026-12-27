@@ -4,6 +4,20 @@ import XCTest
 
 /// v1.6 에서 고친 것들 (2026-12-27, #54).
 final class ReviewFixTests: XCTestCase {
+    // MARK: ⌘⇧9
+
+    func testQuitShortcutNeedsExactlyCommandAndShift() {
+        let quit: CGEventFlags = [.maskCommand, .maskShift]
+        XCTAssertTrue(isQuitShortcut(flags: quit, isRepeat: false))
+        XCTAssertTrue(isQuitShortcut(flags: quit.union([.maskAlphaShift, .maskSecondaryFn, .maskNumericPad, .maskNonCoalesced]), isRepeat: false))
+        XCTAssertFalse(isQuitShortcut(flags: quit, isRepeat: true))
+        XCTAssertFalse(isQuitShortcut(flags: quit.union(.maskAlternate), isRepeat: false))
+        XCTAssertFalse(isQuitShortcut(flags: quit.union(.maskControl), isRepeat: false))
+        XCTAssertFalse(isQuitShortcut(flags: .maskCommand, isRepeat: false))
+        XCTAssertFalse(isQuitShortcut(flags: .maskShift, isRepeat: false))
+        XCTAssertFalse(isQuitShortcut(flags: [], isRepeat: false))
+    }
+
     // MARK: 장면 고르기 · 와이드 크롭
 
     func testPickingASceneDoesNotRecordIt() throws {

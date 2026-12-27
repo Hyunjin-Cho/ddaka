@@ -1061,19 +1061,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case .keyDown, .keyUp:
                     // 🚨 탈출 단축키(2026-08-12): Cmd+Shift+9이면 앱이 스스로 종료한다.
                     // 대부분의 키는 keycode 비교에서 바로 걸러지므로 flags는 '9'일 때만 읽는다.
-                    if event.getIntegerValueField(.keyboardEventKeycode) == kVKANSI9 {
-                        let flags = event.flags
-                        if flags.contains(.maskCommand) && flags.contains(.maskShift) {
-                            if type == .keyDown, let refcon = refcon {
-                                let delegate = Unmanaged<AppDelegate>.fromOpaque(refcon).takeUnretainedValue()
-                                // 이 콜백 안에서 창을 닫고 종료하면 처리 시간이 길어져 macOS가 탭을
-                                // 끊을 수 있다 → 다음 런루프 사이클로 미룬다.
-                                DispatchQueue.main.async { delegate.finishCleaning(reason: .shortcut) }
-                            }
-                            return nil // 다른 앱으로는 전달하지 않는다
-                        }
+                    if type == .keyDown, event.getIntegerValueField(.keyboardEventKeycode) == kVKANSI9,
+                       isQuitShortcut(flags: event.flags, isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0),
+                       let refcon = refcon {
+                        let delegate = Unmanaged<AppDelegate>.fromOpaque(refcon).takeUnretainedValue()
+                        // 이 콜백 안에서 창을 닫고 종료하면 처리 시간이 길어져 macOS가 탭을
+                        // 끊을 수 있다 → 다음 런루프 사이클로 미룬다.
+                        DispatchQueue.main.async { delegate.finishCleaning(reason: .shortcut) }
                     }
-                    return nil
+                    return nil // 어떤 키도 다른 앱으로는 전달하지 않는다
 
                 case .flagsChanged:
                     // 🚨 2026-08-12: Caps Lock만 차단하고 나머지 조합키(Cmd·Shift·Option·Control)는
