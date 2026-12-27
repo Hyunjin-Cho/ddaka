@@ -722,18 +722,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 그림을 못 읽었으면 하늘색 바탕 + 가운데 배치로 물러난다(글자·버튼은 똑같이 그린다).
         let t = themeArt == nil ? plainTheme : theme
 
-        // ── 1) 그림: 3:2 와 그보다 넓은 화면(16:10 · 16:9 · 울트라와이드)은 꽉 채우고(아래 기준 — 위쪽 하늘이 잘린다),
+        // ── 1) 그림: 3:2 와 그보다 넓은 화면(16:10 · 16:9 · 울트라와이드)은 꽉 채우고(넘치는 세로는 장면별 `Theme.cropTop` 만큼 위에서, 나머지는 아래에서 자른다),
         //    그보다 좁은 화면(Sidecar · 4:3 · 세로 모니터)은 폭에 맞춰 아래에 두고 위는 그림을 흐려 잇는다(장면별 `Theme.sky`).
         //    (2026-11-20 #39: 이 주석은 "16:10 보다 넓은 화면"이라고 적혀 있었지만 경계는 처음부터 아래 3:2(1.5)였다)
         //    (2026-11-17: 세로 모니터에서 양옆을 자르면 주인공이 잘렸다 — 시안 실측)
         //    (2026-11-20 #34: 위쪽을 그림 맨 위 색 단색으로 칠하던 것을 흐린 그림으로 바꿨다 — 낮잠이 노란 올리브, 올려다보기가 회색이 됐다)
         var art = NSRect(x: 0, y: 0, width: W, height: H)
         var narrow = false
+        var visible: CGFloat = 1   // 그림 세로 중 화면에 남는 비율 (21:9 약 0.74 · 32:9 약 0.5)
         if let themeArt = themeArt {
             let aspect = themeArt.image.size.width / max(1, themeArt.image.size.height)
             if W / H >= 1.5 {
-                let h = max(H, W / aspect)
-                art = NSRect(x: (W - h * aspect) / 2, y: 0, width: h * aspect, height: h)
+                art = filledArt(size: NSSize(width: W, height: H), aspect: aspect, cropTop: theme.cropTop)
+                visible = H / art.height
             } else {
                 narrow = true
                 art = NSRect(x: 0, y: 0, width: W, height: W / aspect)
@@ -869,9 +870,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let groupW = max(pillW, scW)
         let groupH = pillH + scGap + scH
-        let anchor = point(t.sign)
+        let anchor = point(visible < 0.6 ? t.superwideSign ?? t.sign : t.sign)
         let gx = clamp(anchor.x - groupW / 2, margin, W - margin - groupW)
         let gy = clamp(anchor.y, margin, H - margin - groupH)
+
+        // 2026-12-27 (#54): 그림 아래를 자른 화면에서는 제목 자리가 알약까지 내려올 수 있다(올려다보기 32:9) → 알약 바로 위로 올린다.
+        let signBox = NSRect(x: gx, y: gy - hintSize, width: groupW, height: groupH + 2 * hintSize)
+        if visible < 1, title.frame.union(mouseHint.frame).intersects(signBox) {
+            let lift = signBox.maxY - mouseHint.frame.minY
+            mouseHint.frame.origin.y += lift
+            title.frame.origin.y += lift
+        }
 
         let pillX = gx + (groupW - pillW) / 2
         let pillY = gy + scH + scGap
