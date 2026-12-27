@@ -266,7 +266,7 @@ enum Strings {
     // 2026-12-27 (#54): 권한이 둘 다 켜져 있는데도 막지 못한 경우. 켜져 있는 걸 켜라고 하면 다음에 할 일을 알 수 없다.
     static let tapFailedRetryBody = L(
         "Accessibility and Input Monitoring are both on, but macOS didn’t let ddaka block the keyboard. Launch ddaka again. If it keeps happening, restart your Mac and try once more.",
-        "손쉬운 사용과 입력 모니터링은 둘 다 켜져 있는데, macOS 가 키보드 차단을 시작하지 못했어요. 닦아를 다시 실행해 주세요. 계속 안 되면 맥을 다시 시동한 뒤 실행해 보세요.",
+        "손쉬운 사용과 입력 모니터링은 둘 다 켜져 있는데, macOS 가 키보드 차단을 시작하지 못했어요. 닦아를 다시 실행해 주세요. 계속 안 되면 맥을 재시동한 뒤 실행해 보세요.",
         "アクセシビリティと入力監視はどちらもオンですが、macOS がキーボードのブロックを開始できませんでした。ddaka をもう一度起動してください。それでも解決しない場合は、Mac を再起動してから試してください。",
         "\(zhHansAccessibilityName)和输入监控都已启用，但 macOS 未能开始阻止键盘输入。请重新启动 ddaka。如果问题仍然存在，请重新启动 Mac 后再试。",
         "輔助使用和\(zhHantInputMonitoringName)都已啟用，但 macOS 未能開始阻擋鍵盤輸入。請重新啟動 ddaka。如果問題仍然存在，請重新啟動 Mac 後再試。"
@@ -337,7 +337,6 @@ let countdownInkColor = NSColor(srgbRed: 0x2B / 255.0, green: 0x25 / 255.0, blue
 // (2) 처음엔 Cmd+Shift+1을 썼으나 Cmd·Shift·1이 전부 키보드 왼쪽에 몰려 있어, 걸레로 그 구역을
 //     문지르면 한 손에 동시에 눌릴 수 있다는 오너 지적으로 9로 변경.
 //     9는 오른쪽 위라 물리적으로 양손을 써야만 발동한다 = 우연 발동 확률이 크게 낮아진다.
-private let kVKANSI9: Int64 = 25 // 숫자 9
 private let kVKCapsLock: Int64 = 57
 private let nxSysDefinedEventType: UInt32 = 14 // NX_SYSDEFINED
 private let nxSubtypeAuxControlButtons: Int16 = 8 // 밝기·볼륨 등 미디어 키가 실려 오는 subtype
@@ -953,7 +952,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let groupW = max(pillW, scW)
         let groupH = pillH + scGap + scH
-        let anchor = point(visible < 0.6 ? t.superwideSign ?? t.sign : t.sign)
+        let anchor = point(t.signAnchor(visible: visible))
         let gx = clamp(anchor.x - groupW / 2, margin, W - margin - groupW)
         let gy = clamp(anchor.y, margin, H - margin - groupH)
 
@@ -1143,9 +1142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case .keyDown, .keyUp:
                     // 🚨 탈출 단축키(2026-08-12): Cmd+Shift+9이면 앱이 스스로 종료한다.
                     // 대부분의 키는 keycode 비교에서 바로 걸러지므로 flags는 '9'일 때만 읽는다.
-                    if type == .keyDown, event.getIntegerValueField(.keyboardEventKeycode) == kVKANSI9,
-                       isQuitShortcut(flags: event.flags, isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0),
-                       let refcon = refcon {
+                    if isQuitEvent(event, type: type), let refcon = refcon {
                         let delegate = Unmanaged<AppDelegate>.fromOpaque(refcon).takeUnretainedValue()
                         // 이 콜백 안에서 창을 닫고 종료하면 처리 시간이 길어져 macOS가 탭을
                         // 끊을 수 있다 → 다음 런루프 사이클로 미룬다.
@@ -1274,11 +1271,12 @@ func runPreview(_ arguments: [String]) -> Int32 {
     // 2026-11-20 (#34): 1024×768(4:3) 추가 — 세로 모니터 말고도 위쪽을 흐린 그림으로 잇는 좁은 화면(Sidecar·옛 모니터).
     // 2026-11-20 (#39): 1194×834(1.43 — 11인치 iPad 2388×1668 의 절반 · Sidecar 가 이 크기인지는 확인 못 함) 추가 —
     //   3:2 바로 아래 구간이라 위쪽 하늘이 얇다(16:9 그림이면 화면 높이의 19.5% · 9:16 은 68%, 4:3 은 25%).
-    // 2026-12-27 (#54): 울트라와이드 네 가지 추가 — 21:9(2560×1080 · 3440×1440)와 32:9(3840×1080 · 5120×1440). 세로가 잘리는 화면이다.
+    // 2026-12-27 (#54): 울트라와이드 다섯 가지 추가 — 21:9(2560×1080 · 3440×1440)와 32:9(3840×1080 · 5120×1440), 그 사이 2.8:1(3024×1080).
+    //   세로가 잘리는 화면이다.
     let sizes: [NSSize] = [NSSize(width: 1440, height: 900), NSSize(width: 1920, height: 1080), NSSize(width: 2560, height: 1440),
                            NSSize(width: 800, height: 500), NSSize(width: 1080, height: 1920), NSSize(width: 1024, height: 768),
                            NSSize(width: 1194, height: 834),
-                           NSSize(width: 2560, height: 1080), NSSize(width: 3440, height: 1440),
+                           NSSize(width: 2560, height: 1080), NSSize(width: 3440, height: 1440), NSSize(width: 3024, height: 1080),
                            NSSize(width: 3840, height: 1080), NSSize(width: 5120, height: 1440)]
     let themes = allThemes + [plainTheme]
     let wanted = arguments.dropFirst()

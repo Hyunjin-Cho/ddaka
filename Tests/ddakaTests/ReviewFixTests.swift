@@ -18,6 +18,23 @@ final class ReviewFixTests: XCTestCase {
         XCTAssertFalse(isQuitShortcut(flags: [], isRepeat: false))
     }
 
+    /// 탭 콜백이 부르는 판정을 만든 이벤트로 본다. 탭은 켜지 않는다.
+    func testOnlyTheRightKeyDownQuits() throws {
+        func quits(_ key: CGKeyCode = 25, _ flags: CGEventFlags = [.maskCommand, .maskShift], type: CGEventType = .keyDown, repeats: Bool = false) throws -> Bool {
+            let event = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: type == .keyDown))
+            event.flags = flags
+            event.setIntegerValueField(.keyboardEventAutorepeat, value: repeats ? 1 : 0)
+            return isQuitEvent(event, type: type)
+        }
+        XCTAssertTrue(try quits())
+        XCTAssertTrue(try quits(25, [.maskCommand, .maskShift, .maskAlphaShift]), "Caps Lock 이 켜져 있어도 끝낸다")
+        XCTAssertFalse(try quits(28), "8")
+        XCTAssertFalse(try quits(25, .maskCommand))
+        XCTAssertFalse(try quits(25, [.maskCommand, .maskShift, .maskAlternate]))
+        XCTAssertFalse(try quits(type: .keyUp))
+        XCTAssertFalse(try quits(repeats: true))
+    }
+
     // MARK: 안내창
 
     /// 언어 값은 main.swift 의 전역이라 테스트 안에서는 비어 있다 → 옆에 빌드된 앱의 진단 모드(--strings · --preview)를 언어마다 불러 본다.
@@ -25,18 +42,19 @@ final class ReviewFixTests: XCTestCase {
 
     private var builtApp: URL { Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("ddaka") }
 
-    private func ddaka(_ arguments: [String], language: String? = nil, executable: URL? = nil) throws -> (status: Int32, out: String, err: String) {
+    private func ddaka(_ arguments: [String], language: String? = nil, executable: URL? = nil, assets: URL? = nil) throws -> (status: Int32, out: String, err: String) {
         let process = Process(), out = Pipe(), err = Pipe()
         process.executableURL = executable ?? builtApp
         process.arguments = arguments
         var environment = ProcessInfo.processInfo.environment
         environment["DDAKA_LANG"] = language
+        environment["DDAKA_ASSETS"] = assets?.path
         process.environment = environment
         process.standardOutput = out
         process.standardError = err
         try process.run()
         // 진단 모드로 끝나지 않고 앱이 켜져 버리면 여기서 끈다.
-        DispatchQueue.global().asyncAfter(deadline: .now() + 30) { if process.isRunning { process.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 60) { if process.isRunning { process.terminate() } }
         let outText = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         let errText = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         process.waitUntilExit()
@@ -126,6 +144,7 @@ final class ReviewFixTests: XCTestCase {
                 XCTAssertEqual(art.width / art.height, 16.0 / 9, accuracy: 0.0001)   // 늘리지 않는다
                 XCTAssertGreaterThanOrEqual(art.maxY, size.height - 0.001)           // 빈틈이 없다
                 XCTAssertLessThanOrEqual(art.minY, 0)
+                XCTAssertEqual(art.minY, art.minY.rounded(), "\(theme.id) \(size) 정수 픽셀")
                 let top = (art.maxY - size.height) / art.height, bottom = art.maxY / art.height
                 XCTAssertLessThanOrEqual(top, face.lowerBound, "\(theme.id) \(size) 위가 잘림")
                 XCTAssertGreaterThanOrEqual(bottom, face.upperBound, "\(theme.id) \(size) 아래가 잘림")
@@ -141,7 +160,22 @@ final class ReviewFixTests: XCTestCase {
         }
     }
 
+    func testSuperwideScreensUseTheirOwnSignPlace() {
+        let moved = allThemes.filter { $0.signAnchor(visible: 0.63) != $0.sign }.map(\.id)
+        XCTAssertEqual(moved, ["night", "nap"])
+        for theme in allThemes { XCTAssertEqual(theme.signAnchor(visible: 0.74), theme.sign, theme.id) }   // 21:9
+    }
+
     // MARK: 미리보기
+
+    /// 여백 이탈이나 제목·알약 겹침이 있으면 --preview 가 0 이 아닌 코드로 끝난다. 32:9 에서 제목이 알약까지 내려오는 장면으로 본다.
+    func testPreviewOfTheTightestSceneHasNoWarnings() throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let result = try ddaka(["--preview", folder.path, "lookup"], language: "ja", assets: root.appendingPathComponent("assets"))
+        XCTAssertEqual(result.status, 0, result.err)
+    }
 
     private func temporaryFolder() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("ddaka-tests-\(UUID().uuidString)")

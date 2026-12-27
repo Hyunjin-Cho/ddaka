@@ -41,7 +41,7 @@ DDAKA_LANG=zh-hant-hk .build/debug/ddaka --strings
 - `DDAKA_LANG`: `en` · `ko` · `ja` · `zh-hans` · `zh-hant` · `zh-hant-hk`(번체 + 홍콩 설정 이름).
 - 2560×1440 은 그림 원본 크기입니다. 그림이 잘리지 않고 1:1 로 깔리므로 글자 자리를 검사할 때 씁니다.
 - 울트라와이드(21:9 · 32:9)는 그림 세로가 잘리는 크기입니다. 장면마다 어디를 자를지는 `Themes.swift` 의 `cropTop` 이 정합니다 (2026-12-27).
-- 파일 이름의 언어는 화면에 실제로 그린 언어입니다. `DDAKA_LANG` 이 없으면 macOS 언어 설정을 따릅니다 (2026-12-27).
+- 파일 이름의 언어는 화면에 실제로 그린 언어입니다. `DDAKA_LANG` 이 없으면 번들(`.app`) 안에서는 macOS 언어 설정을 따르고, `.build/debug/ddaka` 를 바로 돌리면 영어로 그립니다 (2026-12-27).
 - 배치가 여백 밖으로 나가거나 글자 묶음과 알약이 겹치면, 또 폴더를 빼먹었거나 · 없는 장면을 적었거나 · 그림을 못 읽었거나 · 저장에 실패하면 `⚠️` 줄로 이유를 찍고 0 이 아닌 코드로 끝납니다 (2026-12-27).
 
 ## 외부 배포 (Apple 공증)
@@ -88,6 +88,8 @@ python3 -m venv .tools/venv
 > (`assets/dmg-background.swift`)의 화살표 위치와 같아야 합니다 — 한쪽만 고치면 어긋납니다.
 
 ### 3. 외부 배포본 만들기
+
+먼저 `swift test` 가 통과하는지, 위 `--preview` 가 0 으로 끝나는지 봅니다 — `release.sh` 는 이 둘을 부르지 않습니다 (2026-12-27).
 
 ```bash
 bash release.sh
@@ -241,7 +243,7 @@ DDAKA_LANG=zh-hant-hk .build/debug/ddaka --strings
 - `DDAKA_LANG`: `en` · `ko` · `ja` · `zh-hans` · `zh-hant` · `zh-hant-hk` (Traditional Chinese with Hong Kong setting names).
 - 2560×1440 is the art's native size: the picture is shown 1:1 without cropping, which is what to use when checking where text lands.
 - Ultrawide sizes (21:9 · 32:9) crop the picture vertically. `cropTop` in `Themes.swift` decides where each scene is cropped (2026-12-27).
-- The language in the file name is the one actually drawn. Without `DDAKA_LANG` it follows the macOS language setting (2026-12-27).
+- The language in the file name is the one actually drawn. Without `DDAKA_LANG` it follows the macOS language setting inside the bundle (`.app`), and is English when you run `.build/debug/ddaka` directly (2026-12-27).
 - If something leaves the safe margin or the caption overlaps the button pill — or the folder is missing, a scene id is unknown, the art cannot be read or a file cannot be written — a `⚠️` line gives the reason and the exit code is not 0 (2026-12-27).
 
 ## Distributing it yourself (Apple notarization)
@@ -287,6 +289,8 @@ python3 -m venv .tools/venv
 > unaffected.
 
 ### 3. Build the distributable
+
+First check that `swift test` passes and the `--preview` above exits with 0 — `release.sh` runs neither (2026-12-27).
 
 ```bash
 bash release.sh

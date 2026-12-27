@@ -27,7 +27,10 @@ struct Theme {
     //   → 이 높이(v)까지만 위를 자르고, 모자라는 만큼은 아래를 자른다. 1 이면 예전처럼 위만 자른다.
     //   0.26 은 21:9(위 25.6% 자름)까지는 예전 그대로 두는 값이다. 16:9 와 그보다 좁은 화면에는 영향이 없다.
     var cropTop: CGFloat = 1
-    var superwideSign: CGPoint? = nil   // 세로가 60% 도 안 남는 화면(32:9)에서만 쓰는 시간·버튼 자리
+    var superwideSign: CGPoint? = nil   // 세로가 70% 도 안 남는 화면(약 2.5:1 부터, 32:9 포함)에서만 쓰는 시간·버튼 자리
+
+    /// 시간·버튼 자리. `visible` 은 그림 세로 중 화면에 남는 비율 (21:9 약 0.74 · 2.8:1 약 0.63 · 32:9 약 0.5).
+    func signAnchor(visible: CGFloat) -> CGPoint { visible < 0.7 ? superwideSign ?? sign : sign }
 }
 
 /// 2026-11-20 (#34) 오너 결정(C안): 세로·좁은 화면에서 그림 위 빈 하늘을 단색 대신 **그림 자체를 흐려 잇는다**(새로 그리지 않는다).
@@ -152,9 +155,10 @@ let plainTheme = Theme(id: "plain", caption: CGPoint(x: 0.5, y: 0.42), sign: CGP
 let lastThemeKey = "lastThemeID"
 
 /// 화면을 꽉 채우는 그림 자리(왼쪽 아래가 원점). 넘치는 세로는 위에서 `cropTop` 까지만, 나머지는 아래에서 자른다. 안 넘치면 y 는 0 이다.
+/// y 는 정수로 맞춘다 — 그림이 1:1 로 깔리는 화면(2560×1080)에서 반 픽셀 어긋나면 흐려진다. 올림이라 위에 빈틈이 생기지 않는다.
 func filledArt(size: NSSize, aspect: CGFloat, cropTop: CGFloat) -> NSRect {
     let h = max(size.height, size.width / aspect)
-    return NSRect(x: (size.width - h * aspect) / 2, y: min(0, size.height - h * (1 - cropTop)), width: h * aspect, height: h)
+    return NSRect(x: (size.width - h * aspect) / 2, y: min(0, (size.height - h * (1 - cropTop)).rounded(.up)), width: h * aspect, height: h)
 }
 
 /// 랜덤으로 하나 고른다. 바로 전에 나온 장면은 빼고 고른다(같은 그림이 연달아 나오면 "랜덤"이 고장 난 것처럼 보인다).
