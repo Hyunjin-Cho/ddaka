@@ -18,6 +18,86 @@ final class ReviewFixTests: XCTestCase {
         XCTAssertFalse(isQuitShortcut(flags: [], isRepeat: false))
     }
 
+    // MARK: 안내창
+
+    /// 언어 값은 main.swift 의 전역이라 테스트 안에서는 비어 있다 → 옆에 빌드된 앱의 진단 모드(--strings · --preview)를 언어마다 불러 본다.
+    private let languages = ["en", "ko", "ja", "zh-hans", "zh-hant", "zh-hant-hk"]
+
+    private var builtApp: URL { Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("ddaka") }
+
+    private func ddaka(_ arguments: [String], language: String? = nil, executable: URL? = nil) throws -> (status: Int32, out: String, err: String) {
+        let process = Process(), out = Pipe(), err = Pipe()
+        process.executableURL = executable ?? builtApp
+        process.arguments = arguments
+        var environment = ProcessInfo.processInfo.environment
+        environment["DDAKA_LANG"] = language
+        process.environment = environment
+        process.standardOutput = out
+        process.standardError = err
+        try process.run()
+        // 진단 모드로 끝나지 않고 앱이 켜져 버리면 여기서 끈다.
+        DispatchQueue.global().asyncAfter(deadline: .now() + 30) { if process.isRunning { process.terminate() } }
+        let outText = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        let errText = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        process.waitUntilExit()
+        return (process.terminationStatus, outText, errText)
+    }
+
+    func testCancelButtonsAnswerToEscapeWhateverTheirTitle() {
+        for title in ["Cancel", "아니요", "キャンセル", "取消", "Close", "닫기", "閉じる", "关闭", "關閉"] {
+            let alert = NSAlert()
+            alert.addButton(withTitle: "OK")
+            alert.addCancelButton(title)
+            alert.layout()
+            XCTAssertEqual(alert.buttons.map(\.keyEquivalent), ["\r", "\u{1b}"], title)
+        }
+    }
+
+    func testDialogsInEveryLanguage() throws {
+        for language in languages {
+            let sections = try ddaka(["--strings"], language: language).out.components(separatedBy: "---").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            let alerts = sections.filter { $0.hasPrefix("alert ") }
+            XCTAssertEqual(alerts.count, 4, language)
+            for alert in alerts {
+                let keys = alert.prefix(while: { $0 != "\n" })
+                XCTAssertTrue(keys.contains("[Return]") && keys.hasSuffix("[Esc]"), "\(language): \(keys)")
+            }
+            guard alerts.count == 4 else { continue }
+            // 시작 안내는 막지 않는 키를 README 와 같은 이름으로 알린다.
+            XCTAssertTrue(alerts[0].contains("🌐") && alerts[0].contains(language == "zh-hans" ? "触控 ID" : "Touch ID"), language)
+            // 설정을 못 열었을 때도 경로와 빠진 항목(본문)은 처음 안내와 같고 제목만 다르다.
+            let guide = alerts[1].components(separatedBy: "\n"), failed = alerts[2].components(separatedBy: "\n")
+            XCTAssertEqual(guide.dropFirst(2), failed.dropFirst(2), language)
+            XCTAssertNotEqual(guide[1], failed[1], language)
+            XCTAssertTrue(alerts[3].contains("https://github.com/Hyunjin-Cho/ddaka"), language)
+            // 키 차단 실패 안내는 권한이 켜져 있을 때와 빠졌을 때가 다르다.
+            let tapFailures = sections.filter { !$0.hasPrefix("alert ") }.suffix(2)
+            XCTAssertEqual(Set(tapFailures).count, 2, language)
+        }
+    }
+
+    func testAskUntilOpenedRetriesAndAlwaysLetsTheUserLeave() {
+        var asked: [Bool] = [], opens = 0
+        askUntilOpened(ask: { asked.append($0); return true }, open: { opens += 1; return opens == 3 })
+        XCTAssertEqual(asked, [false, true, true])
+
+        asked = []
+        askUntilOpened(ask: { asked.append($0); return !$0 }, open: { false })
+        XCTAssertEqual(asked, [false, true])
+
+        askUntilOpened(ask: { _ in false }, open: { XCTFail("닫기를 눌렀는데 열었다"); return true })
+    }
+
+    func testLinkButtonReportsOnlyAFailedOpen() {
+        let url = URL(string: "https://example.com")!
+        for opens in [true, false] {
+            var failed: [URL] = []
+            let button = LinkButton(title: "x", url: url, font: .systemFont(ofSize: 12), open: { _ in opens }, onFailure: { failed.append($0) })
+            button.performClick(nil)
+            XCTAssertEqual(failed, opens ? [] : [url])
+        }
+    }
+
     // MARK: 장면 고르기 · 와이드 크롭
 
     func testPickingASceneDoesNotRecordIt() throws {

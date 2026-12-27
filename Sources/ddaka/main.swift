@@ -129,12 +129,13 @@ enum Strings {
         "要啟動 ddaka 嗎？"
     )
     // 🚨 2026-11-17 (#16) 오너 결정 B안: 하늘색 단색 → 매번 다른 그림. "하늘색"이라는 약속을 5개 언어 모두에서 뺐다.
+    // 2026-12-27 (#54): "완전히 차단"이라고 약속하지 않는다 — Touch ID 키와 🌐(fn) 키는 앱이 막을 수 없거나 통과시킨다(README 표와 같은 이름).
     static let confirmBody = L(
-        "Your screen will be covered with a different picture each time, and every keystroke will be blocked for \(totalMinutes) minutes — or until you click “Done”. Your mouse and trackpad keep working.\n\nYou can quit at any time with ⌘⇧9.",
-        "실행하면 화면이 매번 다른 그림으로 덮이고, 키보드 입력이 \(totalMinutes)분간(또는 '다 닦았어요' 버튼을 누를 때까지) 완전히 차단돼요. 마우스·트랙패드는 그대로 움직여요.\n\n언제든 ⌘⇧9 을 누르면 바로 종료돼요.",
-        "画面が毎回ちがうイラストで覆われ、キーボード入力が\(totalMinutes)分間（または「完了」ボタンを押すまで）完全にブロックされます。マウス・トラックパッドはそのまま使えます。\n\n⌘⇧9 でいつでも終了できます。",
-        "屏幕每次都会被一幅不同的插画覆盖，键盘输入将被完全阻止 \(totalMinutes) 分钟（或直到您点击“完成”按钮）。鼠标和触控板仍可正常使用。\n\n随时按 ⌘⇧9 即可退出。",
-        "螢幕每次都會被一幅不同的插畫覆蓋，鍵盤輸入將被完全阻擋 \(totalMinutes) 分鐘（或直到您點擊「完成」按鈕）。滑鼠和觸控板仍可正常使用。\n\n隨時按 ⌘⇧9 即可結束。"
+        "Your screen will be covered with a different picture each time, and your keyboard will be blocked for \(totalMinutes) minutes — or until you click “Done”. Your mouse and trackpad keep working.\n\nThe Touch ID key (it locks the screen) and the 🌐 (fn) key are not blocked.\n\nYou can quit at any time with ⌘⇧9.",
+        "실행하면 화면이 매번 다른 그림으로 덮이고, 키보드 입력이 \(totalMinutes)분간(또는 '다 닦았어요' 버튼을 누를 때까지) 차단돼요. 마우스·트랙패드는 그대로 움직여요.\n\nTouch ID 키(누르면 화면 잠금)와 🌐(fn) 키는 차단되지 않아요.\n\n언제든 ⌘⇧9 을 누르면 바로 종료돼요.",
+        "画面が毎回ちがうイラストで覆われ、キーボード入力が\(totalMinutes)分間（または「完了」ボタンを押すまで）ブロックされます。マウス・トラックパッドはそのまま使えます。\n\nTouch ID キー（押すと画面がロックされます）と 🌐（fn）キーはブロックされません。\n\n⌘⇧9 でいつでも終了できます。",
+        "屏幕每次都会被一幅不同的插画覆盖，键盘输入将被阻止 \(totalMinutes) 分钟（或直到您点击“完成”按钮）。鼠标和触控板仍可正常使用。\n\n触控 ID 键（按下会锁定屏幕）和 🌐（fn）键不会被阻止。\n\n随时按 ⌘⇧9 即可退出。",
+        "螢幕每次都會被一幅不同的插畫覆蓋，鍵盤輸入將被阻擋 \(totalMinutes) 分鐘（或直到您點擊「完成」按鈕）。滑鼠和觸控板仍可正常使用。\n\nTouch ID 鍵（按下會鎖定螢幕）和 🌐（fn）鍵不會被阻擋。\n\n隨時按 ⌘⇧9 即可結束。"
     )
     static let confirmStart = L("Start", "예", "開始", "开始", "開始")
     // 🚨 2026-09-23 (#8): "아니오" -> "아니요". 대답하는 말은 '아니요'가 표준이다('아니오'는
@@ -219,6 +220,33 @@ enum Strings {
         "\(zhHantOpenVerb)輔助使用"
     )
     static let close = L("Close", "닫기", "閉じる", "关闭", "關閉")
+    // 2026-12-27 (#54): 설정을 열지 못했을 때의 제목. 본문은 permissionBody 를 그대로 다시 쓴다 — 경로와 빠진 항목이 거기 있다.
+    static let settingsOpenFailedTitle = L(
+        "Couldn’t open System Settings",
+        "시스템 설정을 열지 못했어요",
+        "システム設定を開けませんでした",
+        "无法打开系统设置",
+        "無法\(zhHantOpenVerb)系統設定"
+    )
+
+    // 확인창의 저장소 링크를 열지 못했을 때 (2026-12-27, #54)
+    static let linkFailedTitle = L(
+        "Couldn’t open the link",
+        "링크를 열지 못했어요",
+        "リンクを開けませんでした",
+        "无法打开链接",
+        "無法\(zhHantOpenVerb)連結"
+    )
+    static func linkFailedBody(_ address: String) -> String {
+        return L(
+            "Copy the address and paste it into your browser.\n\n\(address)",
+            "주소를 복사해서 브라우저에 붙여 넣어 주세요.\n\n\(address)",
+            "アドレスをコピーして、ブラウザに貼り付けてください。\n\n\(address)",
+            "请拷贝地址，然后粘贴到浏览器中。\n\n\(address)",
+            "請拷貝網址，然後貼到瀏覽器中。\n\n\(address)"
+        )
+    }
+    static let copyAddress = L("Copy Address", "주소 복사", "アドレスをコピー", "拷贝地址", "拷貝網址")
 
     // 이벤트탭 실패
     static let tapFailedTitle = L(
@@ -235,6 +263,17 @@ enum Strings {
         "请在“系统设置 › \(zhHansPrivacyName)”中同时启用\(zhHansAccessibilityName)和输入监控，然后重新启动。",
         "請在「系統設定 › \(zhHantPrivacyName)」中同時啟用輔助使用和\(zhHantInputMonitoringName)，然後重新啟動。"
     )
+    // 2026-12-27 (#54): 권한이 둘 다 켜져 있는데도 막지 못한 경우. 켜져 있는 걸 켜라고 하면 다음에 할 일을 알 수 없다.
+    static let tapFailedRetryBody = L(
+        "Accessibility and Input Monitoring are both on, but macOS didn’t let ddaka block the keyboard. Launch ddaka again. If it keeps happening, restart your Mac and try once more.",
+        "손쉬운 사용과 입력 모니터링은 둘 다 켜져 있는데, macOS 가 키보드 차단을 시작하지 못했어요. 닦아를 다시 실행해 주세요. 계속 안 되면 맥을 다시 시동한 뒤 실행해 보세요.",
+        "アクセシビリティと入力監視はどちらもオンですが、macOS がキーボードのブロックを開始できませんでした。ddaka をもう一度起動してください。それでも解決しない場合は、Mac を再起動してから試してください。",
+        "\(zhHansAccessibilityName)和输入监控都已启用，但 macOS 未能开始阻止键盘输入。请重新启动 ddaka。如果问题仍然存在，请重新启动 Mac 后再试。",
+        "輔助使用和\(zhHantInputMonitoringName)都已啟用，但 macOS 未能開始阻擋鍵盤輸入。請重新啟動 ddaka。如果問題仍然存在，請重新啟動 Mac 後再試。"
+    )
+    static func tapFailedBody(axTrusted: Bool, hidGranted: Bool) -> String {
+        axTrusted && hidGranted ? tapFailedRetryBody : tapFailedBody
+    }
     static let ok = L("OK", "확인", "OK", "好", "好")
 
     // 오버레이 화면
@@ -387,9 +426,15 @@ final class CenteredTitleButtonCell: NSButtonCell {
 // - 확인창이 떠 있는 동안 브라우저가 열려도 확인창은 닫히지 않고, 키보드는 아직 막히기 전이다.
 final class LinkButton: NSButton {
     private let url: URL
+    private let open: (URL) -> Bool
+    private let onFailure: (URL) -> Void
 
-    init(title: String, url: URL, font: NSFont) {
+    init(title: String, url: URL, font: NSFont,
+         open: @escaping (URL) -> Bool = LinkButton.openInBrowser,
+         onFailure: @escaping (URL) -> Void) {
         self.url = url
+        self.open = open
+        self.onFailure = onFailure
         super.init(frame: .zero)
         isBordered = false
         setButtonType(.momentaryChange)
@@ -421,13 +466,19 @@ final class LinkButton: NSButton {
         addCursorRect(bounds, cursor: .pointingHand)
     }
 
-    // 2026-11-18 (#26): 열기에 실패해도 "opened" 로 남기던 것을 결과에 따라 나눠 남긴다(v1.3 리뷰 참고 사항).
     @objc private func openLink() {
-        if NSWorkspace.shared.open(url) {
-            appLog.notice("start dialog: opened \(self.url.absoluteString, privacy: .public)")
+        if !open(url) { onFailure(url) }
+    }
+
+    // 2026-11-18 (#26): 열기에 실패해도 "opened" 로 남기던 것을 결과에 따라 나눠 남긴다(v1.3 리뷰 참고 사항).
+    private static func openInBrowser(_ url: URL) -> Bool {
+        let opened = NSWorkspace.shared.open(url)
+        if opened {
+            appLog.notice("start dialog: opened \(url.absoluteString, privacy: .public)")
         } else {
-            appLog.error("start dialog: could not open \(self.url.absoluteString, privacy: .public)")
+            appLog.error("start dialog: could not open \(url.absoluteString, privacy: .public)")
         }
+        return opened
     }
 }
 
@@ -507,13 +558,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stopEventTap()
     }
 
-    func askToStart() {
+    func makeStartAlert() -> NSAlert {
         let alert = NSAlert()
         alert.alertStyle = .informational
         alert.messageText = Strings.confirmTitle
         alert.informativeText = Strings.confirmBody
         alert.addButton(withTitle: Strings.confirmStart)
-        alert.addButton(withTitle: Strings.confirmCancel)
+        alert.addCancelButton(Strings.confirmCancel)
 
         // 🚨 2026-09-22: 만든 곳을 남기는 유일한 자리다.
         // 청소 화면(오버레이)에는 일부러 넣지 않는다 — 거기는 "지금 막혀 있고 이렇게 나간다"만
@@ -528,7 +579,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // labelColor 대신 시스템 링크색 + 밑줄(다크 모드에서도 시스템이 맞춘다). 크기 12pt 는 그대로.
         let credit = LinkButton(title: "github.com/Hyunjin-Cho/ddaka",
                                 url: URL(string: "https://github.com/Hyunjin-Cho/ddaka")!,
-                                font: NSFont.systemFont(ofSize: 12, weight: .regular))
+                                font: NSFont.systemFont(ofSize: 12, weight: .regular),
+                                onFailure: { [weak self] in self?.showLinkFailure($0) })
         // 확인창 폭에 맞춘 칸 가운데에 글자 크기만큼만 둔다 — 손가락 커서가 빈 곳에서 뜨지 않게.
         let creditRow = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 18))
         credit.frame.origin = NSPoint(x: ((creditRow.bounds.width - credit.frame.width) / 2).rounded(),
@@ -537,7 +589,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         credit.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin, .maxYMargin]
         creditRow.addSubview(credit)
         alert.accessoryView = creditRow
+        return alert
+    }
 
+    // 2026-12-27 (#54): 브라우저가 열리지 않으면 주소를 복사할 수 있게 알린다. 확인창은 뒤에 그대로 남는다.
+    func makeLinkFailureAlert(_ url: URL) -> NSAlert {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = Strings.linkFailedTitle
+        alert.informativeText = Strings.linkFailedBody(url.absoluteString)
+        alert.addButton(withTitle: Strings.copyAddress)
+        alert.addCancelButton(Strings.close)
+        return alert
+    }
+
+    func showLinkFailure(_ url: URL) {
+        guard makeLinkFailureAlert(url).runModal() == .alertFirstButtonReturn else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+    }
+
+    func askToStart() {
+        let alert = makeStartAlert()
         NSApp.activate(ignoringOtherApps: true)
         let response = alert.runModal()
         if response == .alertFirstButtonReturn {
@@ -594,28 +667,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showPermissionGuide(axTrusted: Bool, hidGranted: Bool) {
         appLog.notice("quit: missing permissions accessibility=\(axTrusted, privacy: .public) inputMonitoring=\(hidGranted, privacy: .public)")
+        // 입력 모니터링이 빠졌으면 그쪽을 먼저 안내한다(이게 없으면 키보드를 아예 못 막음)
+        let anchor = hidGranted ? "Privacy_Accessibility" : "Privacy_ListenEvent"
+        // 2026-12-27 (#54): 설정이 열리지 않았는데도 안내가 사라지고 앱이 꺼졌다 → 경로와 빠진 항목을 다시 보여 주고 다시 열 수 있게 한다.
+        askUntilOpened(ask: { openFailed in
+            let alert = makePermissionAlert(axTrusted: axTrusted, hidGranted: hidGranted, openFailed: openFailed)
+            NSApp.activate(ignoringOtherApps: true)
+            return alert.runModal() == .alertFirstButtonReturn
+        }, open: {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)"),
+               NSWorkspace.shared.open(url) { return true }
+            appLog.error("permission guide: could not open System Settings")
+            return false
+        })
+        NSApp.terminate(nil)
+    }
+
+    func makePermissionAlert(axTrusted: Bool, hidGranted: Bool, openFailed: Bool) -> NSAlert {
         var missing: [String] = []
         if !axTrusted { missing.append(Strings.permissionAccessibility) }
         if !hidGranted { missing.append(Strings.permissionInputMonitoring) }
 
-        // 입력 모니터링이 빠졌으면 그쪽을 먼저 안내한다(이게 없으면 키보드를 아예 못 막음)
-        let openListenEvent = !hidGranted
-        let anchor = openListenEvent ? "Privacy_ListenEvent" : "Privacy_Accessibility"
-        let openButtonTitle = openListenEvent ? Strings.openInputMonitoring : Strings.openAccessibility
-
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = Strings.permissionTitle
+        alert.messageText = openFailed ? Strings.settingsOpenFailedTitle : Strings.permissionTitle
         alert.informativeText = Strings.permissionBody(missing.joined(separator: "\n"))
-        alert.addButton(withTitle: openButtonTitle)
-        alert.addButton(withTitle: Strings.close)
-        NSApp.activate(ignoringOtherApps: true)
-
-        if alert.runModal() == .alertFirstButtonReturn,
-           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") {
-            NSWorkspace.shared.open(url)
-        }
-        NSApp.terminate(nil)
+        alert.addButton(withTitle: hidGranted ? Strings.openAccessibility : Strings.openInputMonitoring)
+        alert.addCancelButton(Strings.close)
+        return alert
     }
 
     func startCleaning() {
@@ -632,11 +711,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if !startEventTap() {
-            appLog.error("quit: could not activate keyboard event tap")
+            // 2026-12-27 (#54): 원인을 권한 하나로 단정하지 않는다 — 지금 권한을 다시 보고 안내를 나눈다.
+            let axTrusted = AXIsProcessTrusted()
+            let hidGranted = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+            appLog.error("quit: could not activate keyboard event tap accessibility=\(axTrusted, privacy: .public) inputMonitoring=\(hidGranted, privacy: .public)")
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = Strings.tapFailedTitle
-            alert.informativeText = Strings.tapFailedBody
+            alert.informativeText = Strings.tapFailedBody(axTrusted: axTrusted, hidGranted: hidGranted)
             alert.addButton(withTitle: Strings.ok)
             closeOverlayWindows()
             alert.runModal()
@@ -1141,14 +1223,26 @@ final class PreviewButtonBackdrop: NSView {
     }
 }
 
-// 2026-11-18 (#32): 안내창 문구(권한 · 임시 경로 · 키 차단 실패)를 언어별로 찍어 본다 — 청소 화면 미리보기에는 이 글이 안 나온다.
+// 2026-11-18 (#32): 안내창 문구(권한 · 임시 경로 · 키 차단 실패 · 시작 확인 · 링크 실패)를 언어별로 찍어 본다 — 청소 화면 미리보기에는 이 글이 안 나온다.
 // 사용: DDAKA_LANG=zh-hant-hk .build/debug/ddaka --strings   (DDAKA_LANG 없이 -AppleLanguages "(zh-Hant-HK)" 로 실제 판별도 볼 수 있다)
 if CommandLine.arguments.contains("--strings") {
     print("uiLanguage=\(uiLanguage) zhHantIsHongKong=\(zhHantIsHongKong) preferredLanguages=\(Locale.preferredLanguages)")
     print("zhHant: \(zhHantPrivacyName) · \(zhHantInputMonitoringName) · \(zhHantOpenVerb) | zhHans: \(zhHansPrivacyName) · \(zhHansAccessibilityName)")
     for text in [Strings.translocatedBody, Strings.permissionBody("• A"), Strings.permissionAccessibility, Strings.permissionInputMonitoring,
-                 Strings.openAccessibility, Strings.openInputMonitoring, Strings.tapFailedBody] {
+                 Strings.openAccessibility, Strings.openInputMonitoring,
+                 Strings.tapFailedBody(axTrusted: false, hidGranted: true), Strings.tapFailedBody(axTrusted: true, hidGranted: true)] {
         print("---\n\(text)")
+    }
+    // 2026-12-27 (#54): 버튼이 둘인 안내창은 글과 함께 버튼에 걸린 키도 찍는다 — 언어마다 Esc 가 걸렸는지 테스트가 이 줄을 본다.
+    _ = NSApplication.shared
+    let sample = AppDelegate()
+    for (name, alert) in [("start", sample.makeStartAlert()),
+                          ("permission", sample.makePermissionAlert(axTrusted: true, hidGranted: false, openFailed: false)),
+                          ("settings-failed", sample.makePermissionAlert(axTrusted: true, hidGranted: false, openFailed: true)),
+                          ("link-failed", sample.makeLinkFailureAlert(URL(string: "https://github.com/Hyunjin-Cho/ddaka")!))] {
+        alert.layout()
+        let keys = alert.buttons.map { "\($0.title)[\($0.keyEquivalent == "\r" ? "Return" : $0.keyEquivalent == "\u{1b}" ? "Esc" : "-")]" }
+        print("--- alert \(name): \(keys.joined(separator: " "))\n\(alert.messageText)\n\(alert.informativeText)")
     }
     exit(0)
 }
