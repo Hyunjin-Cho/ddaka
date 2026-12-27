@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 @testable import ddaka
 
-/// v1.6 에서 고친 것들 (2026-12-27, #54).
+/// v1.6 · v1.7 에서 고친 것들 (2026-12-27, #54 · #57).
 final class ReviewFixTests: XCTestCase {
     // MARK: ⌘⇧9
 
@@ -42,13 +42,14 @@ final class ReviewFixTests: XCTestCase {
 
     private var builtApp: URL { Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("ddaka") }
 
-    private func ddaka(_ arguments: [String], language: String? = nil, executable: URL? = nil, assets: URL? = nil) throws -> (status: Int32, out: String, err: String) {
+    private func ddaka(_ arguments: [String], language: String? = nil, executable: URL? = nil, assets: URL? = nil, macOS12: Bool = false) throws -> (status: Int32, out: String, err: String) {
         let process = Process(), out = Pipe(), err = Pipe()
         process.executableURL = executable ?? builtApp
         process.arguments = arguments
         var environment = ProcessInfo.processInfo.environment
         environment["DDAKA_LANG"] = language
         environment["DDAKA_ASSETS"] = assets?.path
+        environment["DDAKA_MACOS12"] = macOS12 ? "1" : nil
         process.environment = environment
         process.standardOutput = out
         process.standardError = err
@@ -75,14 +76,15 @@ final class ReviewFixTests: XCTestCase {
         for language in languages {
             let sections = try ddaka(["--strings"], language: language).out.components(separatedBy: "---").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             let alerts = sections.filter { $0.hasPrefix("alert ") }
-            XCTAssertEqual(alerts.count, 4, language)
+            XCTAssertEqual(alerts.count, 5, language)
             for alert in alerts {
                 let keys = alert.prefix(while: { $0 != "\n" })
                 XCTAssertTrue(keys.contains("[Return]") && keys.hasSuffix("[Esc]"), "\(language): \(keys)")
             }
-            guard alerts.count == 4 else { continue }
+            guard alerts.count == 5 else { continue }
             // 시작 안내는 막지 않는 키를 README 와 같은 이름으로 알린다.
             XCTAssertTrue(alerts[0].contains("🌐") && alerts[0].contains(language == "zh-hans" ? "触控 ID" : "Touch ID"), language)
+            XCTAssertTrue(alerts[0].contains("⌘ "), "\(language): 보조 키도 막지 않는다고 알린다")
             // 설정을 못 열었을 때도 경로와 빠진 항목(본문)은 처음 안내와 같고 제목만 다르다.
             let guide = alerts[1].components(separatedBy: "\n"), failed = alerts[2].components(separatedBy: "\n")
             XCTAssertEqual(guide.dropFirst(2), failed.dropFirst(2), language)
@@ -91,6 +93,88 @@ final class ReviewFixTests: XCTestCase {
             // 키 차단 실패 안내는 권한이 켜져 있을 때와 빠졌을 때가 다르다.
             let tapFailures = sections.filter { !$0.hasPrefix("alert ") }.suffix(2)
             XCTAssertEqual(Set(tapFailures).count, 2, language)
+        }
+    }
+
+    /// macOS 12 의 설정 이름은 애플 Mac 사용 설명서 12.0 판 그대로다. 옛 이름과 새 이름이 섞이지 않아야 한다. (2026-12-27, #57)
+    func testSettingsNamesMatchTheMacOSVersion() throws {
+        let names: [String: (old: [String], new: [String])] = [
+            "en": (["System Preferences › Security & Privacy › Privacy"], ["System Settings › Privacy & Security"]),
+            "ko": (["시스템 환경설정 > 보안 및 개인 정보 보호 > 개인 정보 보호"], ["시스템 설정 > 개인정보 보호 및 보안"]),
+            "ja": (["システム環境設定 › セキュリティとプライバシー › プライバシー"], ["システム設定 › プライバシーとセキュリティ"]),
+            "zh-hans": (["系统偏好设置 › 安全性与隐私 › 隐私", "输入监视"], ["系统设置 › 隐私与安全"]),
+            "zh-hant": (["系統偏好設定 › 安全性與隱私權 › 隱私權"], ["系統設定 › 隱私權與安全性"]),
+            "zh-hant-hk": (["系統偏好設定 › 保安與私隱 › 私隱"], ["系統設定 › 私隱與保安"]),
+        ]
+        for (language, name) in names {
+            let old = try ddaka(["--strings"], language: language, macOS12: true).out
+            let new = try ddaka(["--strings"], language: language).out
+            for text in name.old { XCTAssertTrue(old.contains(text) && !new.contains(text), "\(language): \(text)") }
+            for text in name.new { XCTAssertTrue(new.contains(text) && !old.contains(text), "\(language): \(text)") }
+        }
+    }
+
+    // MARK: 끝내는 키 · 보안 입력 · 남은 시간 (2026-12-27, #57)
+
+    func testBlockingLastsUntilTheQuitKeyIsUp() {
+        let t = DispatchTime(uptimeNanoseconds: 1_000_000_000)
+        var key = QuitKeyHold()
+        XCTAssertTrue(key.isSafeToRelease(at: t), "누른 적이 없다")
+        key.note(isDown: true, at: t)
+        XCTAssertFalse(key.isSafeToRelease(at: t + 0.1))
+        key.note(isDown: false, at: t + 0.1)
+        XCTAssertTrue(key.isSafeToRelease(at: t + 0.1), "떼면 바로 푼다")
+
+        // 꾹 누르고 있으면 반복 입력이 오는 동안 계속 막되, 한계를 넘기지 않는다.
+        key.note(isDown: true, at: t)
+        for i in 1...99 {
+            key.note(isDown: true, at: t + Double(i) / 10)
+            XCTAssertFalse(key.isSafeToRelease(at: t + Double(i) / 10))
+        }
+        XCTAssertTrue(key.isSafeToRelease(at: t + QuitKeyHold.limit))
+
+        // 반복이 꺼진 맥이나 뗀 신호를 놓친 경우에도 갇히지 않는다.
+        var silent = QuitKeyHold()
+        silent.note(isDown: true, at: t)
+        XCTAssertFalse(silent.isSafeToRelease(at: t + 1.9))
+        XCTAssertTrue(silent.isSafeToRelease(at: t + QuitKeyHold.silence))
+    }
+
+    func testSecureInputEndsTheSessionOnlyWhenItStaysOnWhileUnlocked() {
+        var watch = SecureInputWatch()
+        XCTAssertEqual([true, true, false, true, true, true].map { watch.shouldEnd(isOn: $0, isLocked: false) },
+                       [false, false, false, false, false, true])
+        watch = SecureInputWatch()
+        for _ in 0..<60 { XCTAssertFalse(watch.shouldEnd(isOn: true, isLocked: true), "잠금 화면") }
+        XCTAssertFalse(watch.shouldEnd(isOn: true, isLocked: false), "잠금을 푼 직후")
+    }
+
+    func testVoiceOverGetsTheRemainingTime() throws {
+        let view = CountdownView(font: .systemFont(ofSize: 20), color: .black)
+        view.text = "02:57"
+        view.seconds = 177
+        XCTAssertTrue(view.isAccessibilityElement())
+        XCTAssertEqual(view.accessibilityRole(), .staticText)
+        let value = try XCTUnwrap(view.accessibilityValue() as? String)
+        XCTAssertTrue(value.contains("2") && value.contains("57") && !value.contains(":"), value)
+    }
+
+    /// 그림 맨 위 줄의 평균색 — 8줄을 직접 더해 잰 값과 비교한다.
+    func testTopColorIsTheAverageOfTheTopRows() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        setenv("DDAKA_ASSETS", root.appendingPathComponent("assets").path, 1)
+        defer { unsetenv("DDAKA_ASSETS") }
+        for theme in allThemes {
+            let art = try XCTUnwrap(ThemeArt.load(theme), theme.id)
+            let width = art.cgImage.width
+            let context = try XCTUnwrap(CGContext(data: nil, width: width, height: 8, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(try XCTUnwrap(art.cgImage.cropping(to: CGRect(x: 0, y: 0, width: width, height: 8))), in: CGRect(x: 0, y: 0, width: width, height: 8))
+            let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+            for (channel, value) in [art.topColor.redComponent, art.topColor.greenComponent, art.topColor.blueComponent].enumerated() {
+                let mean = (0..<width * 8).reduce(0.0) { $0 + Double(bytes[$1 * 4 + channel]) } / Double(width * 8) / 255
+                XCTAssertEqual(Double(value), mean, accuracy: 0.05, "\(theme.id) \(channel)")
+            }
         }
     }
 

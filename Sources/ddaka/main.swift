@@ -1,5 +1,6 @@
 import Cocoa
 import ApplicationServices
+import Carbon.HIToolbox // IsSecureEventInputEnabled
 import IOKit.hid
 import os
 
@@ -23,6 +24,8 @@ enum FinishReason: String {
     case safetyTimer = "safety-timer"
     case screensGone = "screens-gone"
     case tapLost = "tap-lost"
+    case secureInput = "secure-input"
+    case sleep = "sleep"
 }
 
 // 🚨 2026-08-12 오너 결정: 청소 시간을 5분 → 3분으로 확정.
@@ -117,6 +120,26 @@ let zhHantPrivacyName = zhHantIsHongKong ? "私隱與保安" : "隱私權與安�
 let zhHantInputMonitoringName = zhHantIsHongKong ? "輸入監察" : "輸入監控"
 let zhHantOpenVerb = zhHantIsHongKong ? "開啟" : "打開"
 
+// 2026-12-27 (#57): macOS 12 는 설정 앱과 항목의 이름이 다르다 — 안내가 13 이후 이름만 말해서 그 맥에서는 찾을 수 없었다.
+// 근거: 애플 Mac 사용 설명서 12.0 판(mh43185 · mchl4cedafb6)의 여섯 지역(en-us · ko-kr · ja-jp · zh-cn · zh-tw · zh-hk).
+let isMacOS12: Bool = {
+    #if DEBUG
+    if ProcessInfo.processInfo.environment["DDAKA_MACOS12"] != nil { return true }   // --strings 로 옛 이름을 볼 때
+    #endif
+    if #available(macOS 13, *) { return false } else { return true }
+}()
+// 간체의 입력 모니터링은 13 판까지 输入监视, 14 판부터 输入监控 이다(같은 설명서를 판별로 대조).
+let zhHansInputMonitoringName: String = {
+    if #available(macOS 14, *), !isMacOS12 { return "输入监控" } else { return "输入监视" }
+}()
+let settingsAppName = isMacOS12
+    ? L("System Preferences", "시스템 환경설정", "システム環境設定", "系统偏好设置", "系統偏好設定")
+    : L("System Settings", "시스템 설정", "システム設定", "系统设置", "系統設定")
+let privacyPanePath = isMacOS12
+    ? L("Security & Privacy › Privacy", "보안 및 개인 정보 보호 > 개인 정보 보호", "セキュリティとプライバシー › プライバシー",
+        "安全性与隐私 › 隐私", zhHantIsHongKong ? "保安與私隱 › 私隱" : "安全性與隱私權 › 隱私權")
+    : L("Privacy & Security", "개인정보 보호 및 보안", "プライバシーとセキュリティ", zhHansPrivacyName, zhHantPrivacyName)
+
 enum Strings {
     static let totalMinutes = totalSeconds / 60
 
@@ -131,11 +154,11 @@ enum Strings {
     // 🚨 2026-11-17 (#16) 오너 결정 B안: 하늘색 단색 → 매번 다른 그림. "하늘색"이라는 약속을 5개 언어 모두에서 뺐다.
     // 2026-12-27 (#54): "완전히 차단"이라고 약속하지 않는다 — Touch ID 키와 🌐(fn) 키는 앱이 막을 수 없거나 통과시킨다(README 표와 같은 이름).
     static let confirmBody = L(
-        "Your screen will be covered with a different picture each time, and your keyboard will be blocked for \(totalMinutes) minutes — or until you click “Done”. Your mouse and trackpad keep working.\n\nThe Touch ID key (it locks the screen) and the 🌐 (fn) key are not blocked.\n\nYou can quit at any time with ⌘⇧9.",
-        "실행하면 화면이 매번 다른 그림으로 덮이고, 키보드 입력이 \(totalMinutes)분간(또는 '다 닦았어요' 버튼을 누를 때까지) 차단돼요. 마우스·트랙패드는 그대로 움직여요.\n\nTouch ID 키(누르면 화면 잠금)와 🌐(fn) 키는 차단되지 않아요.\n\n언제든 ⌘⇧9 을 누르면 바로 종료돼요.",
-        "画面が毎回ちがうイラストで覆われ、キーボード入力が\(totalMinutes)分間（または「完了」ボタンを押すまで）ブロックされます。マウス・トラックパッドはそのまま使えます。\n\nTouch ID キー（押すと画面がロックされます）と 🌐（fn）キーはブロックされません。\n\n⌘⇧9 でいつでも終了できます。",
-        "屏幕每次都会被一幅不同的插画覆盖，键盘输入将被阻止 \(totalMinutes) 分钟（或直到您点击“完成”按钮）。鼠标和触控板仍可正常使用。\n\n触控 ID 键（按下会锁定屏幕）和 🌐（fn）键不会被阻止。\n\n随时按 ⌘⇧9 即可退出。",
-        "螢幕每次都會被一幅不同的插畫覆蓋，鍵盤輸入將被阻擋 \(totalMinutes) 分鐘（或直到您點擊「完成」按鈕）。滑鼠和觸控板仍可正常使用。\n\nTouch ID 鍵（按下會鎖定螢幕）和 🌐（fn）鍵不會被阻擋。\n\n隨時按 ⌘⇧9 即可結束。"
+        "Your screen will be covered with a different picture each time, and your keyboard will be blocked for \(totalMinutes) minutes — or until you click “Done”. Your mouse and trackpad keep working.\n\nThe Touch ID key (it locks the screen), the 🌐 (fn) key and modifier keys such as ⌘ are not blocked.\n\nYou can quit at any time with ⌘⇧9.",
+        "실행하면 화면이 매번 다른 그림으로 덮이고, 키보드 입력이 \(totalMinutes)분간(또는 '다 닦았어요' 버튼을 누를 때까지) 차단돼요. 마우스·트랙패드는 그대로 움직여요.\n\nTouch ID 키(누르면 화면 잠금), 🌐(fn) 키, ⌘ 같은 보조 키는 차단되지 않아요.\n\n언제든 ⌘⇧9 을 누르면 바로 종료돼요.",
+        "画面が毎回ちがうイラストで覆われ、キーボード入力が\(totalMinutes)分間（または「完了」ボタンを押すまで）ブロックされます。マウス・トラックパッドはそのまま使えます。\n\nTouch ID キー（押すと画面がロックされます）、🌐（fn）キー、⌘ などの修飾キーはブロックされません。\n\n⌘⇧9 でいつでも終了できます。",
+        "屏幕每次都会被一幅不同的插画覆盖，键盘输入将被阻止 \(totalMinutes) 分钟（或直到您点击“完成”按钮）。鼠标和触控板仍可正常使用。\n\n触控 ID 键（按下会锁定屏幕）、🌐（fn）键和 ⌘ 等修饰键不会被阻止。\n\n随时按 ⌘⇧9 即可退出。",
+        "螢幕每次都會被一幅不同的插畫覆蓋，鍵盤輸入將被阻擋 \(totalMinutes) 分鐘（或直到您點擊「完成」按鈕）。滑鼠和觸控板仍可正常使用。\n\nTouch ID 鍵（按下會鎖定螢幕）、🌐（fn）鍵和 ⌘ 等變更鍵不會被阻擋。\n\n隨時按 ⌘⇧9 即可結束。"
     )
     static let confirmStart = L("Start", "예", "開始", "开始", "開始")
     // 🚨 2026-09-23 (#8): "아니오" -> "아니요". 대답하는 말은 '아니요'가 표준이다('아니오'는
@@ -167,7 +190,7 @@ enum Strings {
         "macOS is running ddaka from a temporary copy. In this state, Accessibility and Input Monitoring stay off no matter how many times you turn them on.\n\nClick OK to quit ddaka. Then drag ddaka into the Applications folder in Finder and open it from there.",
         "지금 닦아가 임시 복사본에서 실행되고 있어요. 이 상태에서는 손쉬운 사용·입력 모니터링을 아무리 켜도 계속 꺼진 채로 남아요.\n\n‘확인’을 누르면 닦아가 종료돼요. 그다음 Finder 에서 닦아를 ‘응용 프로그램’ 폴더로 끌어다 놓고, 거기서 실행해 주세요.",
         "macOS が ddaka を一時的なコピーから実行しています。この状態では、アクセシビリティと入力監視を何度オンにしてもオフのままになります。\n\n「OK」を押すと ddaka が終了します。その後、Finder で ddaka を「アプリケーション」フォルダにドラッグして、そこから起動してください。",
-        "macOS 正在从临时副本运行 ddaka。在这种状态下，无论开启多少次\(zhHansAccessibilityName)和输入监控，它们都会保持关闭。\n\n点击“好”后 ddaka 会退出。然后请在访达中将 ddaka 拖到“应用程序”文件夹，并从那里启动。",
+        "macOS 正在从临时副本运行 ddaka。在这种状态下，无论开启多少次\(zhHansAccessibilityName)和\(zhHansInputMonitoringName)，它们都会保持关闭。\n\n点击“好”后 ddaka 会退出。然后请在访达中将 ddaka 拖到“应用程序”文件夹，并从那里启动。",
         "macOS 正從暫存副本執行 ddaka。在這種狀態下，無論開啟多少次輔助使用和\(zhHantInputMonitoringName)，都會維持關閉。\n\n按「好」後 ddaka 會結束。接著請在 Finder 中將 ddaka 拖到「應用程式」檔案夾，並從那裡啟動。"
     )
 
@@ -183,11 +206,11 @@ enum Strings {
     // 한 메시지 안에서 반말과 해요체("돼요")가 섞여 있었다. 탭 실패 안내(tapFailedBody)도 같은 문제.
     static func permissionBody(_ list: String) -> String {
         return L(
-            "Open System Settings › Privacy & Security and turn on ddaka for:\n\n\(list)\n\nThen launch ddaka again.",
-            "시스템 설정 > 개인정보 보호 및 보안에서 아래 항목의 '닦아(ddaka)'를 켜 주세요.\n\n\(list)\n\n켠 다음 닦아를 다시 실행하면 돼요.",
-            "「システム設定 › プライバシーとセキュリティ」で、以下の項目の ddaka をオンにしてください。\n\n\(list)\n\nオンにしたら ddaka をもう一度起動してください。",
-            "请在“系统设置 › \(zhHansPrivacyName)”中为以下项目启用 ddaka：\n\n\(list)\n\n启用后请重新启动 ddaka。",
-            "請在「系統設定 › \(zhHantPrivacyName)」中為以下項目啟用 ddaka：\n\n\(list)\n\n啟用後請重新啟動 ddaka。"
+            "Open \(settingsAppName) › \(privacyPanePath) and turn on ddaka for:\n\n\(list)\n\nThen launch ddaka again.",
+            "\(settingsAppName) > \(privacyPanePath)에서 아래 항목의 '닦아(ddaka)'를 켜 주세요.\n\n\(list)\n\n켠 다음 닦아를 다시 실행하면 돼요.",
+            "「\(settingsAppName) › \(privacyPanePath)」で、以下の項目の ddaka をオンにしてください。\n\n\(list)\n\nオンにしたら ddaka をもう一度起動してください。",
+            "请在“\(settingsAppName) › \(privacyPanePath)”中为以下项目启用 ddaka：\n\n\(list)\n\n启用后请重新启动 ddaka。",
+            "請在「\(settingsAppName) › \(privacyPanePath)」中為以下項目啟用 ddaka：\n\n\(list)\n\n啟用後請重新啟動 ddaka。"
         )
     }
     static let permissionAccessibility = L(
@@ -201,14 +224,14 @@ enum Strings {
         "• Input Monitoring",
         "• 입력 모니터링 (Input Monitoring)",
         "• 入力監視",
-        "• 输入监控",
+        "• \(zhHansInputMonitoringName)",
         "• \(zhHantInputMonitoringName)"
     )
     static let openInputMonitoring = L(
         "Open Input Monitoring",
         "입력 모니터링 열기",
         "入力監視を開く",
-        "打开输入监控",
+        "打开\(zhHansInputMonitoringName)",
         "\(zhHantOpenVerb)\(zhHantInputMonitoringName)"
     )
     // 2026-11-18 (#29): 간체의 설정 이름은 macOS 버전에 따라 다르다 — 위의 zhHansAccessibilityName · zhHansPrivacyName.
@@ -222,11 +245,11 @@ enum Strings {
     static let close = L("Close", "닫기", "閉じる", "关闭", "關閉")
     // 2026-12-27 (#54): 설정을 열지 못했을 때의 제목. 본문은 permissionBody 를 그대로 다시 쓴다 — 경로와 빠진 항목이 거기 있다.
     static let settingsOpenFailedTitle = L(
-        "Couldn’t open System Settings",
-        "시스템 설정을 열지 못했어요",
-        "システム設定を開けませんでした",
-        "无法打开系统设置",
-        "無法\(zhHantOpenVerb)系統設定"
+        "Couldn’t open \(settingsAppName)",
+        "\(settingsAppName)을 열지 못했어요",
+        "\(settingsAppName)を開けませんでした",
+        "无法打开\(settingsAppName)",
+        "無法\(zhHantOpenVerb)\(settingsAppName)"
     )
 
     // 확인창의 저장소 링크를 열지 못했을 때 (2026-12-27, #54)
@@ -257,23 +280,40 @@ enum Strings {
         "無法阻擋鍵盤輸入"
     )
     static let tapFailedBody = L(
-        "Turn on both Accessibility and Input Monitoring for ddaka in System Settings › Privacy & Security, then launch it again.",
-        "시스템 설정 > 개인정보 보호 및 보안에서 손쉬운 사용과 입력 모니터링 둘 다 '닦아'를 켠 다음 다시 실행해 주세요.",
-        "「システム設定 › プライバシーとセキュリティ」でアクセシビリティと入力監視の両方をオンにしてから、もう一度起動してください。",
-        "请在“系统设置 › \(zhHansPrivacyName)”中同时启用\(zhHansAccessibilityName)和输入监控，然后重新启动。",
-        "請在「系統設定 › \(zhHantPrivacyName)」中同時啟用輔助使用和\(zhHantInputMonitoringName)，然後重新啟動。"
+        "Turn on both Accessibility and Input Monitoring for ddaka in \(settingsAppName) › \(privacyPanePath), then launch it again.",
+        "\(settingsAppName) > \(privacyPanePath)에서 손쉬운 사용과 입력 모니터링 둘 다 '닦아'를 켠 다음 다시 실행해 주세요.",
+        "「\(settingsAppName) › \(privacyPanePath)」でアクセシビリティと入力監視の両方をオンにしてから、もう一度起動してください。",
+        "请在“\(settingsAppName) › \(privacyPanePath)”中同时启用\(zhHansAccessibilityName)和\(zhHansInputMonitoringName)，然后重新启动。",
+        "請在「\(settingsAppName) › \(privacyPanePath)」中同時啟用輔助使用和\(zhHantInputMonitoringName)，然後重新啟動。"
     )
     // 2026-12-27 (#54): 권한이 둘 다 켜져 있는데도 막지 못한 경우. 켜져 있는 걸 켜라고 하면 다음에 할 일을 알 수 없다.
     static let tapFailedRetryBody = L(
         "Accessibility and Input Monitoring are both on, but macOS didn’t let ddaka block the keyboard. Launch ddaka again. If it keeps happening, restart your Mac and try once more.",
         "손쉬운 사용과 입력 모니터링은 둘 다 켜져 있는데, macOS 가 키보드 차단을 시작하지 못했어요. 닦아를 다시 실행해 주세요. 계속 안 되면 맥을 재시동한 뒤 실행해 보세요.",
         "アクセシビリティと入力監視はどちらもオンですが、macOS がキーボードのブロックを開始できませんでした。ddaka をもう一度起動してください。それでも解決しない場合は、Mac を再起動してから試してください。",
-        "\(zhHansAccessibilityName)和输入监控都已启用，但 macOS 未能开始阻止键盘输入。请重新启动 ddaka。如果问题仍然存在，请重新启动 Mac 后再试。",
+        "\(zhHansAccessibilityName)和\(zhHansInputMonitoringName)都已启用，但 macOS 未能开始阻止键盘输入。请重新启动 ddaka。如果问题仍然存在，请重新启动 Mac 后再试。",
         "輔助使用和\(zhHantInputMonitoringName)都已啟用，但 macOS 未能開始阻擋鍵盤輸入。請重新啟動 ddaka。如果問題仍然存在，請重新啟動 Mac 後再試。"
     )
     static func tapFailedBody(axTrusted: Bool, hidGranted: Bool) -> String {
         axTrusted && hidGranted ? tapFailedRetryBody : tapFailedBody
     }
+
+    // 다른 앱이 보안 입력을 켜 두어 막을 수 없을 때 (2026-12-27, #57). 터미널 메뉴 이름은 macOS 27 의 터미널 문자열 표 그대로다.
+    static let secureInputTitle = L(
+        "Another app is protecting keyboard input",
+        "다른 앱이 키보드 입력을 보호하고 있어요",
+        "ほかのアプリがキーボード入力を保護しています",
+        "其他应用正在保护键盘输入",
+        "其他應用程式正在保護鍵盤輸入"
+    )
+    static let secureInputBody = L(
+        "Until it stops, macOS won’t let ddaka block the keyboard. Close any window that is asking for a password. If you use Terminal, turn off Secure Keyboard Entry in the Terminal menu. Then click “Try Again”.\n\nIf it keeps happening, restart your Mac and try once more.",
+        "이 상태에서는 macOS 가 닦아의 키보드 차단을 허용하지 않아요. 암호를 묻는 창이 열려 있으면 닫아 주세요. 터미널을 쓰고 있다면 터미널 메뉴에서 '보안 키보드 엔트리'를 꺼 주세요. 그런 다음 '다시 시도'를 누르면 돼요.\n\n계속 안 되면 맥을 재시동한 뒤 실행해 보세요.",
+        "この状態では、macOS が ddaka によるキーボードのブロックを許可しません。パスワードを求めるウインドウが開いていたら閉じてください。ターミナルを使っている場合は、「ターミナル」メニューの「キーボード入力のセキュリティを保護」をオフにしてください。そのあと「再試行」をクリックしてください。\n\nそれでも解決しない場合は、Mac を再起動してから試してください。",
+        "在此期间，macOS 不允许 ddaka 阻止键盘输入。如果有要求输入密码的窗口，请将其关闭。如果正在使用“终端”，请在“终端”菜单中关闭“安全键盘输入”。然后点击“重试”。\n\n如果问题仍然存在，请重新启动 Mac 后再试。",
+        "在此期間，macOS 不允許 ddaka 阻擋鍵盤輸入。如果有要求輸入密碼的視窗，請將其關閉。如果正在使用「終端機」，請在「終端機」選單中關閉「加密的鍵盤輸入」。然後點擊「再試一次」。\n\n如果問題仍然存在，請重新啟動 Mac 後再試。"
+    )
+    static let tryAgain = L("Try Again", "다시 시도", "再試行", "重试", "再試一次")
     static let ok = L("OK", "확인", "OK", "好", "好")
 
     // 오버레이 화면
@@ -525,6 +565,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var isFinishing = false
     var lastCountdownText = "" // 2026-08-12 최적화: 값이 안 바뀌었으면 화면을 다시 그리지 않기 위한 비교용
     var session: CleaningSession?
+    var quitKey = QuitKeyHold()
+    var secureInput = SecureInputWatch()
+    var activity: NSObjectProtocol? // 청소하는 동안 화면이 저절로 꺼지거나 맥이 저절로 잠들지 않게 하는 표
 
     // 🚨 2026-08-12: 모든 모니터에 같은 내용을 표시하므로 단일 필드가 아니라 배열로 관리
     var countdownViews: [CountdownView] = []
@@ -550,6 +593,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: NSApplication.didChangeScreenParametersNotification,
             object: nil
         )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(systemWillSleep), name: NSWorkspace.willSleepNotification, object: nil)
         askToStart()
     }
 
@@ -648,11 +693,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let hidGranted = requestInputMonitoringIfNeeded()
 
         if axTrusted && hidGranted {
+            guard waitUntilSecureInputIsOff() else {
+                appLog.notice("quit: another app kept secure input on")
+                NSApp.terminate(nil)
+                return
+            }
             startCleaning()
             return
         }
 
         showPermissionGuide(axTrusted: axTrusted, hidGranted: hidGranted)
+    }
+
+    // 2026-12-27 (#57): 다른 앱이 보안 입력(암호 칸 · 터미널의 '보안 키보드 엔트리')을 켜 두면 macOS 는 이벤트 탭에 키를 하나도 넘기지 않는다.
+    // 탭은 "켜짐"으로 보여서, 화면은 청소 중이라는데 키는 그대로 먹고 ⌘⇧9 도 안 들었다
+    // (실측 macOS 27.2.1: 켜져 있는 동안 0/3, 끄면 3/3). 막을 수 없으면 시작하지 않고 이유를 알린다.
+    func waitUntilSecureInputIsOff() -> Bool {
+        while secureInputStaysOn() {
+            appLog.notice("secure input is on: asking the user to turn it off")
+            NSApp.activate(ignoringOtherApps: true)
+            guard makeSecureInputAlert().runModal() == .alertFirstButtonReturn else { return false }
+        }
+        return true
+    }
+
+    // 암호 칸을 띄워 둔 앱은 뒤로 물러나면서 스스로 끈다 → 그 사이를 "켜져 있다"로 보지 않게 1초까지 기다린다.
+    private func secureInputStaysOn() -> Bool {
+        let deadline = Date().addingTimeInterval(1)
+        while IsSecureEventInputEnabled() {
+            if Date() >= deadline { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        return false
+    }
+
+    func makeSecureInputAlert() -> NSAlert {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = Strings.secureInputTitle
+        alert.informativeText = Strings.secureInputBody
+        alert.addButton(withTitle: Strings.tryAgain)
+        alert.addCancelButton(Strings.close)
+        return alert
     }
 
     func requestInputMonitoringIfNeeded() -> Bool {
@@ -728,6 +810,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         isCleaning = true
         remainingSeconds = totalSeconds
         session = CleaningSession(duration: totalSeconds)
+        activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleDisplaySleepDisabled], reason: "Keyboard cleaning")
         rememberTheme(theme)
         appLog.notice("cleaning started: screens=\(self.overlayWindows.count, privacy: .public) theme=\(self.theme.id, privacy: .public) art=\(self.themeArt != nil, privacy: .public) limit=\(totalSeconds, privacy: .public)s")
         startTimers()
@@ -925,6 +1008,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let ss = s * 0.82
         let countdown = CountdownView(font: countdownFontNamed(size: 26 * ss), color: countdownInkColor)
         countdown.text = formattedTime(remainingSeconds)
+        countdown.seconds = remainingSeconds
         let cd = countdown.intrinsicContentSize
 
         let buttonTitle = NSAttributedString(string: Strings.done, attributes: [
@@ -1019,6 +1103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lastCountdownText = text
         for view in countdownViews {
             view.text = text
+            view.seconds = remainingSeconds
         }
     }
 
@@ -1040,6 +1125,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // 중지 알림 없이 탭이 사라져도 차단 중으로 계속 표시하지 않는다.
             guard let tap = self.eventTap, Self.tapIsActive(tap) else {
                 self.finishCleaning(reason: .tapLost)
+                return
+            }
+            // 2026-12-27 (#57): 청소 중에 다른 앱이 보안 입력을 켜면 탭은 켜져 있어도 키가 지나간다 → 막힌 척하지 않고 끝낸다.
+            if self.secureInput.shouldEnd(isOn: IsSecureEventInputEnabled(), isLocked: screenIsLocked()) {
+                self.finishCleaning(reason: .secureInput)
                 return
             }
             self.updateCountdownLabels()
@@ -1068,8 +1158,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let deadline = DispatchTime.now() + safetyLimitSeconds + hardKillGraceSeconds
         DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: deadline) {
             appLog.fault("hard kill: the process was still alive \(safetyLimitSeconds + hardKillGraceSeconds, format: .fixed(precision: 0), privacy: .public)s after start")
-            exit(hardKillExitCode)
+            // 2026-12-27 (#57): exit() 는 종료 처리기를 돌리다가 멈춘 메인 스레드의 잠금을 기다리면 같이 멈춘다(시험 프로그램으로 재현).
+            // _exit() 는 그 과정 없이 바로 끝낸다.
+            _exit(hardKillExitCode)
         }
+    }
+
+    // 2026-12-27 (#57): 맥이 잠들면 카운트다운과 두 안전장치의 시계가 같이 멈춰서, 깨어난 뒤에도 키보드가 남은 시간만큼 막혀 있었다.
+    // 덮개를 닫거나 직접 재우면 잠들기 전에 끝낸다. 저절로 잠드는 것은 `activity` 가 막는다.
+    @objc func systemWillSleep() {
+        guard isCleaning else { return }
+        finishCleaning(reason: .sleep)
     }
 
     @objc func finishButtonTapped() {
@@ -1089,7 +1188,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         safetyTimer?.invalidate()
         countdownTimer = nil
         safetyTimer = nil
+
+        // 2026-12-27 (#57): ⌘⇧9 를 누른 채면 9 를 뗄 때까지 키를 더 막는다 — 바로 풀면 반복 입력이 앞에 나온 앱이나
+        // 같은 키를 건 단축어로 넘어간다. 화면은 먼저 닫아서 끝났다는 것이 바로 보이게 한다.
+        guard reason == .shortcut, !quitKey.isSafeToRelease(at: .now()) else {
+            endCleaning(reason: reason, elapsed: elapsed)
+            return
+        }
+        closeOverlayWindows()
+        let release = Timer(timeInterval: 0.05, repeats: true) { timer in
+            if let tap = self.eventTap, Self.tapIsActive(tap), !self.quitKey.isSafeToRelease(at: .now()) { return }
+            timer.invalidate()
+            self.endCleaning(reason: reason, elapsed: elapsed)
+        }
+        RunLoop.main.add(release, forMode: .common)
+    }
+
+    private func endCleaning(reason: FinishReason, elapsed: Double) {
         stopEventTap()
+        if let activity { ProcessInfo.processInfo.endActivity(activity) }
+        activity = nil
         // 어느 장치가 끝냈는지 · 시작 뒤 몇 초였는지 · 탭을 몇 번 다시 켰는지.
         appLog.notice("cleaning finished: reason=\(reason.rawValue, privacy: .public) elapsed=\(elapsed, format: .fixed(precision: 1), privacy: .public)s tapReenabled=\(self.session?.recoveries ?? 0, privacy: .public)")
         closeOverlayWindows()
@@ -1142,18 +1260,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case .keyDown, .keyUp:
                     // 🚨 탈출 단축키(2026-08-12): Cmd+Shift+9이면 앱이 스스로 종료한다.
                     // 대부분의 키는 keycode 비교에서 바로 걸러지므로 flags는 '9'일 때만 읽는다.
-                    if isQuitEvent(event, type: type), let refcon = refcon {
+                    if event.getIntegerValueField(.keyboardEventKeycode) == kVKANSI9, let refcon = refcon {
                         let delegate = Unmanaged<AppDelegate>.fromOpaque(refcon).takeUnretainedValue()
+                        delegate.quitKey.note(isDown: type == .keyDown, at: .now())
                         // 이 콜백 안에서 창을 닫고 종료하면 처리 시간이 길어져 macOS가 탭을
                         // 끊을 수 있다 → 다음 런루프 사이클로 미룬다.
-                        DispatchQueue.main.async { delegate.finishCleaning(reason: .shortcut) }
+                        if isQuitEvent(event, type: type) {
+                            DispatchQueue.main.async { delegate.finishCleaning(reason: .shortcut) }
+                        }
                     }
                     return nil // 어떤 키도 다른 앱으로는 전달하지 않는다
 
                 case .flagsChanged:
                     // 🚨 2026-08-12: Caps Lock만 차단하고 나머지 조합키(Cmd·Shift·Option·Control)는
                     // 통과시킨다. 시스템이 modifier 상태를 정확히 알아야 위 탈출 단축키 판정이 확실해지고,
-                    // 조합키만으로는 아무 입력도 생기지 않는다(다른 키의 keyDown이 전부 막혀 있으므로).
+                    // 조합키만으로는 글자가 입력되지 않는다(다른 키의 keyDown이 전부 막혀 있으므로).
+                    // 2026-12-27 (#57): 다만 조합키를 두 번 눌러 여는 시스템 기능(Siri·받아쓰기)은 열릴 수 있다 → 시작 안내와 README 표에 적었다.
                     // Caps Lock은 통과시키면 잠금이 토글돼 청소 후 대문자로 입력되는 부작용이 있어 막는다.
                     if event.getIntegerValueField(.keyboardEventKeycode) == kVKCapsLock {
                         return nil
@@ -1220,8 +1342,8 @@ final class PreviewButtonBackdrop: NSView {
     }
 }
 
-// 2026-11-18 (#32): 안내창 문구(권한 · 임시 경로 · 키 차단 실패 · 시작 확인 · 링크 실패)를 언어별로 찍어 본다 — 청소 화면 미리보기에는 이 글이 안 나온다.
-// 사용: DDAKA_LANG=zh-hant-hk .build/debug/ddaka --strings   (DDAKA_LANG 없이 -AppleLanguages "(zh-Hant-HK)" 로 실제 판별도 볼 수 있다)
+// 2026-11-18 (#32): 안내창 문구(권한 · 임시 경로 · 키 차단 실패 · 시작 확인 · 링크 실패 · 보안 입력)를 언어별로 찍어 본다 — 청소 화면 미리보기에는 이 글이 안 나온다.
+// 사용: DDAKA_LANG=zh-hant-hk .build/debug/ddaka --strings   (DDAKA_LANG 없이 -AppleLanguages "(zh-Hant-HK)" 로 실제 판별도 볼 수 있다 · DDAKA_MACOS12=1 이면 macOS 12 의 설정 이름)
 if CommandLine.arguments.contains("--strings") {
     print("uiLanguage=\(uiLanguage) zhHantIsHongKong=\(zhHantIsHongKong) preferredLanguages=\(Locale.preferredLanguages)")
     print("zhHant: \(zhHantPrivacyName) · \(zhHantInputMonitoringName) · \(zhHantOpenVerb) | zhHans: \(zhHansPrivacyName) · \(zhHansAccessibilityName)")
@@ -1236,7 +1358,8 @@ if CommandLine.arguments.contains("--strings") {
     for (name, alert) in [("start", sample.makeStartAlert()),
                           ("permission", sample.makePermissionAlert(axTrusted: true, hidGranted: false, openFailed: false)),
                           ("settings-failed", sample.makePermissionAlert(axTrusted: true, hidGranted: false, openFailed: true)),
-                          ("link-failed", sample.makeLinkFailureAlert(URL(string: "https://github.com/Hyunjin-Cho/ddaka")!))] {
+                          ("link-failed", sample.makeLinkFailureAlert(URL(string: "https://github.com/Hyunjin-Cho/ddaka")!)),
+                          ("secure-input", sample.makeSecureInputAlert())] {
         alert.layout()
         let keys = alert.buttons.map { "\($0.title)[\($0.keyEquivalent == "\r" ? "Return" : $0.keyEquivalent == "\u{1b}" ? "Esc" : "-")]" }
         print("--- alert \(name): \(keys.joined(separator: " "))\n\(alert.messageText)\n\(alert.informativeText)")
