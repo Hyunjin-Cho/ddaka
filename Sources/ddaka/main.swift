@@ -1247,25 +1247,58 @@ if CommandLine.arguments.contains("--strings") {
     exit(0)
 }
 
-if let i = CommandLine.arguments.firstIndex(of: "--preview"), i + 1 < CommandLine.arguments.count {
+// 2026-12-27 (#54): 미리보기는 배치 검사의 증거다. 실패를 성공처럼 끝내지 않는다 —
+//   폴더를 빼먹으면(예전에는 실제 앱이 켜졌다) · 없는 장면 · 그림을 못 읽음 · 저장 실패 · 배치 경고면 이유를 stderr 로 찍고 0 이 아닌 코드로 끝낸다.
+func runPreview(_ arguments: [String]) -> Int32 {
+    func complain(_ message: String) { FileHandle.standardError.write(Data("⚠️ \(message)\n".utf8)) }
+    guard let folder = arguments.first, !folder.isEmpty, !folder.hasPrefix("-") else {
+        complain("출력 폴더가 없어. 사용: ddaka --preview <폴더> [장면 id ...]  (장면: \((allThemes + [plainTheme]).map(\.id).joined(separator: " ")))")
+        return 2
+    }
     _ = NSApplication.shared
-    let outDir = URL(fileURLWithPath: CommandLine.arguments[i + 1])
-    try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
-    let wanted = Set(CommandLine.arguments.dropFirst(i + 2))
-    let lang = ProcessInfo.processInfo.environment["DDAKA_LANG"] ?? "en"
+    let outDir = URL(fileURLWithPath: folder)
+    do { try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true) } catch {
+        complain("폴더를 만들지 못했어: \(outDir.path) — \(error.localizedDescription)")
+        return 1
+    }
+    // 파일 이름의 언어는 환경 변수가 아니라 화면에 실제로 그린 언어다.
+    let lang: String
+    switch uiLanguage {
+    case .en: lang = "en"
+    case .ko: lang = "ko"
+    case .ja: lang = "ja"
+    case .zhHans: lang = "zh-hans"
+    case .zhHant: lang = zhHantIsHongKong ? "zh-hant-hk" : "zh-hant"
+    }
     // 2026-11-18 (#31): 2560×1440 추가 — 그림 원본 크기(1:1)이자 Studio Display 기본 크기. 오너가 이 크기로 배치를 검사한다.
     // 2026-11-20 (#34): 1024×768(4:3) 추가 — 세로 모니터 말고도 위쪽을 흐린 그림으로 잇는 좁은 화면(Sidecar·옛 모니터).
     // 2026-11-20 (#39): 1194×834(1.43 — 11인치 iPad 2388×1668 의 절반 · Sidecar 가 이 크기인지는 확인 못 함) 추가 —
     //   3:2 바로 아래 구간이라 위쪽 하늘이 얇다(16:9 그림이면 화면 높이의 19.5% · 9:16 은 68%, 4:3 은 25%).
+    // 2026-12-27 (#54): 울트라와이드 네 가지 추가 — 21:9(2560×1080 · 3440×1440)와 32:9(3840×1080 · 5120×1440). 세로가 잘리는 화면이다.
     let sizes: [NSSize] = [NSSize(width: 1440, height: 900), NSSize(width: 1920, height: 1080), NSSize(width: 2560, height: 1440),
                            NSSize(width: 800, height: 500), NSSize(width: 1080, height: 1920), NSSize(width: 1024, height: 768),
-                           NSSize(width: 1194, height: 834)]
-    for theme in allThemes + [plainTheme] where wanted.isEmpty || wanted.contains(theme.id) {
+                           NSSize(width: 1194, height: 834),
+                           NSSize(width: 2560, height: 1080), NSSize(width: 3440, height: 1440),
+                           NSSize(width: 3840, height: 1080), NSSize(width: 5120, height: 1440)]
+    let themes = allThemes + [plainTheme]
+    let wanted = arguments.dropFirst()
+    var problems = 0, written = 0
+    func problem(_ message: String) { complain(message); problems += 1 }
+    for id in wanted where !themes.contains(where: { $0.id == id }) { problem("없는 장면: \(id)") }
+
+    for theme in themes where wanted.isEmpty || wanted.contains(theme.id) {
         let previewer = AppDelegate()
         previewer.theme = theme
-        previewer.themeArt = theme.id == "plain" ? nil : ThemeArt.load(theme)
+        if theme.id != plainTheme.id {
+            guard let art = ThemeArt.load(theme) else {
+                problem("\(theme.id): 그림을 읽지 못했어 — DDAKA_ASSETS=assets 를 줬는지 확인해 줘")
+                continue
+            }
+            previewer.themeArt = art
+        }
         previewer.remainingSeconds = 177
         for size in sizes {
+            let name = "\(theme.id)-\(lang)-\(Int(size.width))x\(Int(size.height))"
             let view = NSView(frame: NSRect(origin: .zero, size: size))
             view.wantsLayer = true
             view.layer?.backgroundColor = (previewer.themeArt?.topColor ?? skyBlueColor).cgColor
@@ -1279,25 +1312,36 @@ if let i = CommandLine.arguments.firstIndex(of: "--preview"), i + 1 < CommandLin
             let items = view.subviews.filter { !($0 is NSImageView) && !($0 is PreviewButtonBackdrop) && !($0 is SkyFadeView) }
             let inner = NSRect(origin: .zero, size: size).insetBy(dx: 24 - 7, dy: 24 - 7)   // 알약 그림자 여유 6pt + 반올림
             for v in items where !inner.contains(v.frame) {
-                print("⚠️ \(theme.id) \(lang) \(Int(size.width))x\(Int(size.height)): \(type(of: v)) 가 여백 밖 \(v.frame)")
+                problem("\(name): \(type(of: v)) 가 여백 밖 \(v.frame)")
             }
             let texts = items.compactMap { $0 as? NSTextField }
             if texts.count >= 2, let pill = items.first(where: { $0 is PillView }) {
                 let caption = texts[0].frame.union(texts[1].frame)
-                if caption.intersects(pill.frame.insetBy(dx: 6, dy: 6)) {
-                    print("⚠️ \(theme.id) \(lang) \(Int(size.width))x\(Int(size.height)): 제목 묶음과 알약이 겹침")
-                }
+                if caption.intersects(pill.frame.insetBy(dx: 6, dy: 6)) { problem("\(name): 제목 묶음과 알약이 겹침") }
             }
-            if let last = view.subviews.last, !(last is OverlayButton) {
-                print("⚠️ \(theme.id) \(lang): 버튼이 맨 위가 아님")
+            if let last = view.subviews.last, !(last is OverlayButton) { problem("\(name): 버튼이 맨 위가 아님") }
+
+            guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+                problem("\(name): 그릴 비트맵을 만들지 못했어")
+                continue
             }
-            guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
             view.cacheDisplay(in: view.bounds, to: rep)
-            let name = "\(theme.id)-\(lang)-\(Int(size.width))x\(Int(size.height)).png"
-            try? rep.representation(using: .png, properties: [:])?.write(to: outDir.appendingPathComponent(name))
+            guard let png = rep.representation(using: .png, properties: [:]) else {
+                problem("\(name): PNG 로 바꾸지 못했어")
+                continue
+            }
+            do {
+                try png.write(to: outDir.appendingPathComponent(name + ".png"))
+                written += 1
+            } catch { problem("\(name): 저장하지 못했어 — \(error.localizedDescription)") }
         }
     }
-    exit(0)
+    print("미리보기 \(written)장 · 문제 \(problems)건 → \(outDir.path)")
+    return problems == 0 ? 0 : 1
+}
+
+if let i = CommandLine.arguments.firstIndex(of: "--preview") {
+    exit(runPreview(Array(CommandLine.arguments.dropFirst(i + 1))))
 }
 #endif
 

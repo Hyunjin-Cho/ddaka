@@ -140,4 +140,54 @@ final class ReviewFixTests: XCTestCase {
             }
         }
     }
+
+    // MARK: 미리보기
+
+    private func temporaryFolder() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("ddaka-tests-\(UUID().uuidString)")
+    }
+
+    func testPreviewFailsWithAReasonInsteadOfPretending() throws {
+        let folder = temporaryFolder()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("file")
+        try Data().write(to: file)
+        let readOnly = folder.appendingPathComponent("read-only")
+        try FileManager.default.createDirectory(at: readOnly, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o555])
+
+        for (arguments, status, reason) in [(["--preview"], Int32(2), "--preview <폴더>"),
+                                            (["--preview", folder.path, "no-such-scene"], 1, "no-such-scene"),
+                                            (["--preview", file.path, "plain"], 1, file.path),
+                                            (["--preview", readOnly.path, "plain"], 1, "plain-"),
+                                            (["--preview", folder.path, "sunset"], 1, "sunset")] {   // DDAKA_ASSETS 없이 = 그림을 못 읽는다
+            let result = try ddaka(arguments)
+            XCTAssertEqual(result.status, status, "\(arguments)")
+            XCTAssertTrue(result.err.contains(reason), "\(arguments): \(result.err)")
+        }
+    }
+
+    func testPreviewNamesFilesAfterTheLanguageOnScreen() throws {
+        func names(_ arguments: [String], language: String?, executable: URL? = nil) throws -> Set<String> {
+            let folder = temporaryFolder()
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let result = try ddaka(arguments + ["--preview", folder.path, "plain"], language: language, executable: executable)
+            XCTAssertEqual(result.status, 0, result.err)
+            // plain-zh-hant-hk-1440x900.png → zh-hant-hk
+            return Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).map { $0.split(separator: "-").dropFirst().dropLast().joined(separator: "-") })
+        }
+        for language in languages { XCTAssertEqual(try names([], language: language), [language]) }
+        XCTAssertEqual(try names([], language: "fr"), ["en"])   // 지원하지 않는 언어는 영어로 그린다
+
+        // DDAKA_LANG 이 없으면 macOS 언어 설정을 따른다. 지원 언어 목록이 Info.plist 에 있어서 번들 안에서만 볼 수 있다.
+        let app = temporaryFolder().appendingPathExtension("app"), contents = app.appendingPathComponent("Contents")
+        defer { try? FileManager.default.removeItem(at: app) }
+        let executable = contents.appendingPathComponent("MacOS/ddaka")
+        try FileManager.default.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: builtApp, to: executable)
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        try FileManager.default.copyItem(at: root.appendingPathComponent("Info.plist"), to: contents.appendingPathComponent("Info.plist"))
+        XCTAssertEqual(try names(["-AppleLanguages", "(ko)"], language: nil, executable: executable), ["ko"])
+        XCTAssertEqual(try names(["-AppleLanguages", "(zh-Hant-HK)"], language: nil, executable: executable), ["zh-hant-hk"])
+    }
 }

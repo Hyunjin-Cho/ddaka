@@ -4,7 +4,7 @@
 
 **한국어** · [English](#english)
 
-> **기준일:** 2026-12-12
+> **기준일:** 2026-12-27
 
 <!-- 2026-11-18 (#23): README 의 「빌드」·「외부 배포 (Apple 공증)」·「구조」 절을 글 그대로 옮겼다. 상대 경로 링크만 ../ 를 붙였다. -->
 
@@ -31,16 +31,18 @@ DDAKA_SIGN_IDENTITY="Developer ID Application: ..." bash build.sh
 청소 화면은 키보드를 막는 화면이라 실행해서 보기 어렵습니다. 디버그 빌드(`swift build`)에는 키보드를 막지 않고 확인하는 길이 두 개 있습니다. 배포 빌드에는 들어가지 않습니다.
 
 ```bash
-# 청소 화면 → PNG (화면 크기 6가지: 1440×900 · 1920×1080 · 2560×1440 · 800×500 · 1080×1920 · 1024×768 — 4:3 은 2026-11-20 추가)
+# 청소 화면 → PNG (장면마다 화면 크기별로 한 장 — 크기 목록은 main.swift 의 `runPreview` 안 `sizes`)
 DDAKA_ASSETS=assets DDAKA_LANG=ko .build/debug/ddaka --preview <폴더> [장면 id ...]
 
-# 안내창 문구(권한 · 임시 경로 · 키 차단 실패)를 언어별로 출력
+# 안내창 문구(권한 · 임시 경로 · 키 차단 실패 · 시작 확인 · 링크 실패)와 버튼에 걸린 키를 언어별로 출력
 DDAKA_LANG=zh-hant-hk .build/debug/ddaka --strings
 ```
 
 - `DDAKA_LANG`: `en` · `ko` · `ja` · `zh-hans` · `zh-hant` · `zh-hant-hk`(번체 + 홍콩 설정 이름).
 - 2560×1440 은 그림 원본 크기입니다. 그림이 잘리지 않고 1:1 로 깔리므로 글자 자리를 검사할 때 씁니다.
-- 배치가 여백 밖으로 나가거나 글자 묶음과 알약이 겹치면 `⚠️` 줄이 찍힙니다.
+- 울트라와이드(21:9 · 32:9)는 그림 세로가 잘리는 크기입니다. 장면마다 어디를 자를지는 `Themes.swift` 의 `cropTop` 이 정합니다 (2026-12-27).
+- 파일 이름의 언어는 화면에 실제로 그린 언어입니다. `DDAKA_LANG` 이 없으면 macOS 언어 설정을 따릅니다 (2026-12-27).
+- 배치가 여백 밖으로 나가거나 글자 묶음과 알약이 겹치면, 또 폴더를 빼먹었거나 · 없는 장면을 적었거나 · 그림을 못 읽었거나 · 저장에 실패하면 `⚠️` 줄로 이유를 찍고 0 이 아닌 코드로 끝납니다 (2026-12-27).
 
 ## 외부 배포 (Apple 공증)
 
@@ -162,8 +164,10 @@ bash release.sh
 | `README.ja.md` · `README.zh-Hans.md` · `README.zh-Hant.md` | `README.md` 의 일본어 · 중국어 간체 · 중국어 번체판 (2026-11-18). `README.md` 를 고치면 같이 고칩니다 |
 | `docs/BUILDING.md` | 이 문서 — 빌드 · 배포 · 구조 (2026-11-18 README 에서 옮김, #23) |
 | `Sources/ddaka/main.swift` | 앱 로직 — 키보드 차단 · 창 · 타이머 · 청소 화면 배치 |
-| `Sources/ddaka/CleaningSession.swift` | 경과 시간으로 남은 초 계산 · 키보드 차단 복구 확인 |
+| `Sources/ddaka/CleaningSession.swift` | 경과 시간으로 남은 초 계산 · 키보드 차단 복구 확인 · ⌘⇧9 판정 |
+| `Sources/ddaka/Dialogs.swift` | 안내창 공통 — 취소·닫기 버튼의 Esc · 설정이 열릴 때까지 다시 묻기 |
 | `Tests/ddakaTests/CleaningSessionTests.swift` | `swift test`로 타이머 지연과 복구 성공·실패 검사. 키보드 차단은 켜지 않음 |
+| `Tests/ddakaTests/ReviewFixTests.swift` | 종료 단축키 · 안내창 · 와이드 화면 자르기 · 미리보기 실패 검사. 키보드 차단은 켜지 않음 |
 | `Sources/ddaka/Themes.swift` | 청소 화면 테마 — 장면 10개의 표(글자·버튼 자리, 글자색) · 그림·글꼴 읽기 (v1.3) |
 | `Package.swift` | SPM 설정 |
 | `Info.plist` | 번들 정보 |
@@ -201,7 +205,7 @@ bash release.sh
 
 [한국어](#korean) · **English**
 
-> **As of:** 2026-12-12
+> **As of:** 2026-12-27
 
 How to use the app is in the [README](../README.md#english). This document is for people who build it themselves or make a release.
 
@@ -227,16 +231,18 @@ DDAKA_SIGN_IDENTITY="Developer ID Application: ..." bash build.sh
 The cleaning screen locks the keyboard, so it is hard to look at by running the app. A debug build (`swift build`) has two ways to check it without locking anything. Neither ships in the release build.
 
 ```bash
-# Cleaning screen → PNG (six sizes: 1440×900 · 1920×1080 · 2560×1440 · 800×500 · 1080×1920 · 1024×768 — 4:3 added 2026-11-20)
+# Cleaning screen → PNG (one per scene and screen size — the list is `sizes` inside `runPreview` in main.swift)
 DDAKA_ASSETS=assets DDAKA_LANG=ko .build/debug/ddaka --preview <folder> [scene id ...]
 
-# Print the dialog strings (permissions · temporary path · key-block failure) for one language
+# Print the dialog strings (permissions · temporary path · key-block failure · start · link failure) and the keys on their buttons for one language
 DDAKA_LANG=zh-hant-hk .build/debug/ddaka --strings
 ```
 
 - `DDAKA_LANG`: `en` · `ko` · `ja` · `zh-hans` · `zh-hant` · `zh-hant-hk` (Traditional Chinese with Hong Kong setting names).
 - 2560×1440 is the art's native size: the picture is shown 1:1 without cropping, which is what to use when checking where text lands.
-- A `⚠️` line is printed when something leaves the safe margin or the caption overlaps the button pill.
+- Ultrawide sizes (21:9 · 32:9) crop the picture vertically. `cropTop` in `Themes.swift` decides where each scene is cropped (2026-12-27).
+- The language in the file name is the one actually drawn. Without `DDAKA_LANG` it follows the macOS language setting (2026-12-27).
+- If something leaves the safe margin or the caption overlaps the button pill — or the folder is missing, a scene id is unknown, the art cannot be read or a file cannot be written — a `⚠️` line gives the reason and the exit code is not 0 (2026-12-27).
 
 ## Distributing it yourself (Apple notarization)
 
@@ -357,8 +363,10 @@ Apple's guide: [Notarizing macOS software before distribution](https://developer
 | `README.ja.md` · `README.zh-Hans.md` · `README.zh-Hant.md` | Japanese, Simplified Chinese and Traditional Chinese versions of `README.md` (2026-11-18). Update them whenever `README.md` changes |
 | `docs/BUILDING.md` | This document — build, release and layout (moved out of the README on 2026-11-18, #23) |
 | `Sources/ddaka/main.swift` | App logic — keyboard blocking, windows, timers, cleaning-screen layout |
-| `Sources/ddaka/CleaningSession.swift` | Elapsed-time countdown and keyboard blocking recovery checks |
+| `Sources/ddaka/CleaningSession.swift` | Elapsed-time countdown, keyboard blocking recovery checks and the ⌘⇧9 rule |
+| `Sources/ddaka/Dialogs.swift` | Shared dialog pieces — Esc on Cancel/Close buttons, asking again until System Settings opens |
 | `Tests/ddakaTests/CleaningSessionTests.swift` | Run `swift test` to check missed ticks and simulated recovery without blocking the keyboard |
+| `Tests/ddakaTests/ReviewFixTests.swift` | Checks the quit shortcut, the dialogs, ultrawide cropping and preview failures without blocking the keyboard |
 | `Sources/ddaka/Themes.swift` | Cleaning-screen themes — the table of 10 scenes (where the text and button go, text colour) and loading of art and fonts (v1.3) |
 | `Package.swift` | SwiftPM manifest |
 | `Info.plist` | Bundle information |
