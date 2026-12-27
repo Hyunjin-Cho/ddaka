@@ -6,6 +6,17 @@ import XCTest
 final class ReviewFixTests: XCTestCase {
     // MARK: 장면 고르기 · 와이드 크롭
 
+    func testPickingASceneDoesNotRecordIt() throws {
+        let suite = "ddaka-tests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let shown = pickTheme(defaults: defaults)
+        XCTAssertNil(defaults.string(forKey: lastThemeKey))
+        rememberTheme(shown, defaults: defaults)
+        XCTAssertEqual(defaults.string(forKey: lastThemeKey), shown.id)
+        for _ in 0..<200 { XCTAssertNotEqual(pickTheme(defaults: defaults).id, shown.id) }
+    }
+
     /// 원본 그림에서 잰 두 동물의 얼굴 세로 범위(v, 위가 0 · 귀 끝부터 턱까지).
     private let faces: [String: ClosedRange<CGFloat>] = [
         "sunset": 0.30...0.51, "beach": 0.51...0.61, "busstop": 0.43...0.59, "rain": 0.45...0.61, "walk": 0.57...0.71,

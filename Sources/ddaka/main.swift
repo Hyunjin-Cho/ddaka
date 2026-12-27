@@ -647,6 +647,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         isCleaning = true
         remainingSeconds = totalSeconds
         session = CleaningSession(duration: totalSeconds)
+        rememberTheme(theme)
         appLog.notice("cleaning started: screens=\(self.overlayWindows.count, privacy: .public) theme=\(self.theme.id, privacy: .public) art=\(self.themeArt != nil, privacy: .public) limit=\(totalSeconds, privacy: .public)s")
         startTimers()
         startSafetyTimer()

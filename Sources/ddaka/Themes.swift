@@ -149,7 +149,7 @@ let allThemes: [Theme] = [
 let plainTheme = Theme(id: "plain", caption: CGPoint(x: 0.5, y: 0.42), sign: CGPoint(x: 0.5, y: 0.86),
                        ink: ink(0x1F4B5E), lightText: false)
 
-private let lastThemeKey = "lastThemeID"
+let lastThemeKey = "lastThemeID"
 
 /// 화면을 꽉 채우는 그림 자리(왼쪽 아래가 원점). 넘치는 세로는 위에서 `cropTop` 까지만, 나머지는 아래에서 자른다. 안 넘치면 y 는 0 이다.
 func filledArt(size: NSSize, aspect: CGFloat, cropTop: CGFloat) -> NSRect {
@@ -158,12 +158,16 @@ func filledArt(size: NSSize, aspect: CGFloat, cropTop: CGFloat) -> NSRect {
 }
 
 /// 랜덤으로 하나 고른다. 바로 전에 나온 장면은 빼고 고른다(같은 그림이 연달아 나오면 "랜덤"이 고장 난 것처럼 보인다).
-func pickTheme() -> Theme {
-    let last = UserDefaults.standard.string(forKey: lastThemeKey)
+func pickTheme(defaults: UserDefaults = .standard) -> Theme {
+    let last = defaults.string(forKey: lastThemeKey)
     let pool = allThemes.filter { $0.id != last }
-    let theme = (pool.isEmpty ? allThemes : pool).randomElement() ?? allThemes[0]
-    UserDefaults.standard.set(theme.id, forKey: lastThemeKey)
-    return theme
+    return (pool.isEmpty ? allThemes : pool).randomElement() ?? allThemes[0]
+}
+
+/// 2026-12-27 (#54): 고르는 것과 기록을 나눴다 — 청소가 실제로 시작된 뒤에만 부른다.
+/// 고를 때 바로 적으면, 시작하지 못한 실행의 장면이 "직전 그림"이 되어 실제로 본 그림이 연달아 나올 수 있었다.
+func rememberTheme(_ theme: Theme, defaults: UserDefaults = .standard) {
+    defaults.set(theme.id, forKey: lastThemeKey)
 }
 
 // MARK: - 번들 자원
