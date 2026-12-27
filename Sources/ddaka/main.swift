@@ -129,12 +129,13 @@ enum Strings {
         "要啟動 ddaka 嗎？"
     )
     // 🚨 2026-11-17 (#16) 오너 결정 B안: 하늘색 단색 → 매번 다른 그림. "하늘색"이라는 약속을 5개 언어 모두에서 뺐다.
+    // 2026-12-27 (#54): "완전히 차단"이라고 약속하지 않는다 — Touch ID 키와 🌐(fn) 키는 앱이 막을 수 없거나 통과시킨다(README 표와 같은 이름).
     static let confirmBody = L(
-        "Your screen will be covered with a different picture each time, and every keystroke will be blocked for \(totalMinutes) minutes — or until you click “Done”. Your mouse and trackpad keep working.\n\nYou can quit at any time with ⌘⇧9.",
-        "실행하면 화면이 매번 다른 그림으로 덮이고, 키보드 입력이 \(totalMinutes)분간(또는 '다 닦았어요' 버튼을 누를 때까지) 완전히 차단돼요. 마우스·트랙패드는 그대로 움직여요.\n\n언제든 ⌘⇧9 을 누르면 바로 종료돼요.",
-        "画面が毎回ちがうイラストで覆われ、キーボード入力が\(totalMinutes)分間（または「完了」ボタンを押すまで）完全にブロックされます。マウス・トラックパッドはそのまま使えます。\n\n⌘⇧9 でいつでも終了できます。",
-        "屏幕每次都会被一幅不同的插画覆盖，键盘输入将被完全阻止 \(totalMinutes) 分钟（或直到您点击“完成”按钮）。鼠标和触控板仍可正常使用。\n\n随时按 ⌘⇧9 即可退出。",
-        "螢幕每次都會被一幅不同的插畫覆蓋，鍵盤輸入將被完全阻擋 \(totalMinutes) 分鐘（或直到您點擊「完成」按鈕）。滑鼠和觸控板仍可正常使用。\n\n隨時按 ⌘⇧9 即可結束。"
+        "Your screen will be covered with a different picture each time, and your keyboard will be blocked for \(totalMinutes) minutes — or until you click “Done”. Your mouse and trackpad keep working.\n\nThe Touch ID key (it locks the screen) and the 🌐 (fn) key are not blocked.\n\nYou can quit at any time with ⌘⇧9.",
+        "실행하면 화면이 매번 다른 그림으로 덮이고, 키보드 입력이 \(totalMinutes)분간(또는 '다 닦았어요' 버튼을 누를 때까지) 차단돼요. 마우스·트랙패드는 그대로 움직여요.\n\nTouch ID 키(누르면 화면 잠금)와 🌐(fn) 키는 차단되지 않아요.\n\n언제든 ⌘⇧9 을 누르면 바로 종료돼요.",
+        "画面が毎回ちがうイラストで覆われ、キーボード入力が\(totalMinutes)分間（または「完了」ボタンを押すまで）ブロックされます。マウス・トラックパッドはそのまま使えます。\n\nTouch ID キー（押すと画面がロックされます）と 🌐（fn）キーはブロックされません。\n\n⌘⇧9 でいつでも終了できます。",
+        "屏幕每次都会被一幅不同的插画覆盖，键盘输入将被阻止 \(totalMinutes) 分钟（或直到您点击“完成”按钮）。鼠标和触控板仍可正常使用。\n\n触控 ID 键（按下会锁定屏幕）和 🌐（fn）键不会被阻止。\n\n随时按 ⌘⇧9 即可退出。",
+        "螢幕每次都會被一幅不同的插畫覆蓋，鍵盤輸入將被阻擋 \(totalMinutes) 分鐘（或直到您點擊「完成」按鈕）。滑鼠和觸控板仍可正常使用。\n\nTouch ID 鍵（按下會鎖定螢幕）和 🌐（fn）鍵不會被阻擋。\n\n隨時按 ⌘⇧9 即可結束。"
     )
     static let confirmStart = L("Start", "예", "開始", "开始", "開始")
     // 🚨 2026-09-23 (#8): "아니오" -> "아니요". 대답하는 말은 '아니요'가 표준이다('아니오'는
@@ -219,6 +220,33 @@ enum Strings {
         "\(zhHantOpenVerb)輔助使用"
     )
     static let close = L("Close", "닫기", "閉じる", "关闭", "關閉")
+    // 2026-12-27 (#54): 설정을 열지 못했을 때의 제목. 본문은 permissionBody 를 그대로 다시 쓴다 — 경로와 빠진 항목이 거기 있다.
+    static let settingsOpenFailedTitle = L(
+        "Couldn’t open System Settings",
+        "시스템 설정을 열지 못했어요",
+        "システム設定を開けませんでした",
+        "无法打开系统设置",
+        "無法\(zhHantOpenVerb)系統設定"
+    )
+
+    // 확인창의 저장소 링크를 열지 못했을 때 (2026-12-27, #54)
+    static let linkFailedTitle = L(
+        "Couldn’t open the link",
+        "링크를 열지 못했어요",
+        "リンクを開けませんでした",
+        "无法打开链接",
+        "無法\(zhHantOpenVerb)連結"
+    )
+    static func linkFailedBody(_ address: String) -> String {
+        return L(
+            "Copy the address and paste it into your browser.\n\n\(address)",
+            "주소를 복사해서 브라우저에 붙여 넣어 주세요.\n\n\(address)",
+            "アドレスをコピーして、ブラウザに貼り付けてください。\n\n\(address)",
+            "请拷贝地址，然后粘贴到浏览器中。\n\n\(address)",
+            "請拷貝網址，然後貼到瀏覽器中。\n\n\(address)"
+        )
+    }
+    static let copyAddress = L("Copy Address", "주소 복사", "アドレスをコピー", "拷贝地址", "拷貝網址")
 
     // 이벤트탭 실패
     static let tapFailedTitle = L(
@@ -235,6 +263,17 @@ enum Strings {
         "请在“系统设置 › \(zhHansPrivacyName)”中同时启用\(zhHansAccessibilityName)和输入监控，然后重新启动。",
         "請在「系統設定 › \(zhHantPrivacyName)」中同時啟用輔助使用和\(zhHantInputMonitoringName)，然後重新啟動。"
     )
+    // 2026-12-27 (#54): 권한이 둘 다 켜져 있는데도 막지 못한 경우. 켜져 있는 걸 켜라고 하면 다음에 할 일을 알 수 없다.
+    static let tapFailedRetryBody = L(
+        "Accessibility and Input Monitoring are both on, but macOS didn’t let ddaka block the keyboard. Launch ddaka again. If it keeps happening, restart your Mac and try once more.",
+        "손쉬운 사용과 입력 모니터링은 둘 다 켜져 있는데, macOS 가 키보드 차단을 시작하지 못했어요. 닦아를 다시 실행해 주세요. 계속 안 되면 맥을 재시동한 뒤 실행해 보세요.",
+        "アクセシビリティと入力監視はどちらもオンですが、macOS がキーボードのブロックを開始できませんでした。ddaka をもう一度起動してください。それでも解決しない場合は、Mac を再起動してから試してください。",
+        "\(zhHansAccessibilityName)和输入监控都已启用，但 macOS 未能开始阻止键盘输入。请重新启动 ddaka。如果问题仍然存在，请重新启动 Mac 后再试。",
+        "輔助使用和\(zhHantInputMonitoringName)都已啟用，但 macOS 未能開始阻擋鍵盤輸入。請重新啟動 ddaka。如果問題仍然存在，請重新啟動 Mac 後再試。"
+    )
+    static func tapFailedBody(axTrusted: Bool, hidGranted: Bool) -> String {
+        axTrusted && hidGranted ? tapFailedRetryBody : tapFailedBody
+    }
     static let ok = L("OK", "확인", "OK", "好", "好")
 
     // 오버레이 화면
@@ -298,7 +337,6 @@ let countdownInkColor = NSColor(srgbRed: 0x2B / 255.0, green: 0x25 / 255.0, blue
 // (2) 처음엔 Cmd+Shift+1을 썼으나 Cmd·Shift·1이 전부 키보드 왼쪽에 몰려 있어, 걸레로 그 구역을
 //     문지르면 한 손에 동시에 눌릴 수 있다는 오너 지적으로 9로 변경.
 //     9는 오른쪽 위라 물리적으로 양손을 써야만 발동한다 = 우연 발동 확률이 크게 낮아진다.
-private let kVKANSI9: Int64 = 25 // 숫자 9
 private let kVKCapsLock: Int64 = 57
 private let nxSysDefinedEventType: UInt32 = 14 // NX_SYSDEFINED
 private let nxSubtypeAuxControlButtons: Int16 = 8 // 밝기·볼륨 등 미디어 키가 실려 오는 subtype
@@ -387,9 +425,15 @@ final class CenteredTitleButtonCell: NSButtonCell {
 // - 확인창이 떠 있는 동안 브라우저가 열려도 확인창은 닫히지 않고, 키보드는 아직 막히기 전이다.
 final class LinkButton: NSButton {
     private let url: URL
+    private let open: (URL) -> Bool
+    private let onFailure: (URL) -> Void
 
-    init(title: String, url: URL, font: NSFont) {
+    init(title: String, url: URL, font: NSFont,
+         open: @escaping (URL) -> Bool = LinkButton.openInBrowser,
+         onFailure: @escaping (URL) -> Void) {
         self.url = url
+        self.open = open
+        self.onFailure = onFailure
         super.init(frame: .zero)
         isBordered = false
         setButtonType(.momentaryChange)
@@ -421,13 +465,19 @@ final class LinkButton: NSButton {
         addCursorRect(bounds, cursor: .pointingHand)
     }
 
-    // 2026-11-18 (#26): 열기에 실패해도 "opened" 로 남기던 것을 결과에 따라 나눠 남긴다(v1.3 리뷰 참고 사항).
     @objc private func openLink() {
-        if NSWorkspace.shared.open(url) {
-            appLog.notice("start dialog: opened \(self.url.absoluteString, privacy: .public)")
+        if !open(url) { onFailure(url) }
+    }
+
+    // 2026-11-18 (#26): 열기에 실패해도 "opened" 로 남기던 것을 결과에 따라 나눠 남긴다(v1.3 리뷰 참고 사항).
+    private static func openInBrowser(_ url: URL) -> Bool {
+        let opened = NSWorkspace.shared.open(url)
+        if opened {
+            appLog.notice("start dialog: opened \(url.absoluteString, privacy: .public)")
         } else {
-            appLog.error("start dialog: could not open \(self.url.absoluteString, privacy: .public)")
+            appLog.error("start dialog: could not open \(url.absoluteString, privacy: .public)")
         }
+        return opened
     }
 }
 
@@ -507,13 +557,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stopEventTap()
     }
 
-    func askToStart() {
+    func makeStartAlert() -> NSAlert {
         let alert = NSAlert()
         alert.alertStyle = .informational
         alert.messageText = Strings.confirmTitle
         alert.informativeText = Strings.confirmBody
         alert.addButton(withTitle: Strings.confirmStart)
-        alert.addButton(withTitle: Strings.confirmCancel)
+        alert.addCancelButton(Strings.confirmCancel)
 
         // 🚨 2026-09-22: 만든 곳을 남기는 유일한 자리다.
         // 청소 화면(오버레이)에는 일부러 넣지 않는다 — 거기는 "지금 막혀 있고 이렇게 나간다"만
@@ -528,7 +578,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // labelColor 대신 시스템 링크색 + 밑줄(다크 모드에서도 시스템이 맞춘다). 크기 12pt 는 그대로.
         let credit = LinkButton(title: "github.com/Hyunjin-Cho/ddaka",
                                 url: URL(string: "https://github.com/Hyunjin-Cho/ddaka")!,
-                                font: NSFont.systemFont(ofSize: 12, weight: .regular))
+                                font: NSFont.systemFont(ofSize: 12, weight: .regular),
+                                onFailure: { [weak self] in self?.showLinkFailure($0) })
         // 확인창 폭에 맞춘 칸 가운데에 글자 크기만큼만 둔다 — 손가락 커서가 빈 곳에서 뜨지 않게.
         let creditRow = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 18))
         credit.frame.origin = NSPoint(x: ((creditRow.bounds.width - credit.frame.width) / 2).rounded(),
@@ -537,7 +588,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         credit.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin, .maxYMargin]
         creditRow.addSubview(credit)
         alert.accessoryView = creditRow
+        return alert
+    }
 
+    // 2026-12-27 (#54): 브라우저가 열리지 않으면 주소를 복사할 수 있게 알린다. 확인창은 뒤에 그대로 남는다.
+    func makeLinkFailureAlert(_ url: URL) -> NSAlert {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = Strings.linkFailedTitle
+        alert.informativeText = Strings.linkFailedBody(url.absoluteString)
+        alert.addButton(withTitle: Strings.copyAddress)
+        alert.addCancelButton(Strings.close)
+        return alert
+    }
+
+    func showLinkFailure(_ url: URL) {
+        guard makeLinkFailureAlert(url).runModal() == .alertFirstButtonReturn else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+    }
+
+    func askToStart() {
+        let alert = makeStartAlert()
         NSApp.activate(ignoringOtherApps: true)
         let response = alert.runModal()
         if response == .alertFirstButtonReturn {
@@ -594,28 +666,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showPermissionGuide(axTrusted: Bool, hidGranted: Bool) {
         appLog.notice("quit: missing permissions accessibility=\(axTrusted, privacy: .public) inputMonitoring=\(hidGranted, privacy: .public)")
+        // 입력 모니터링이 빠졌으면 그쪽을 먼저 안내한다(이게 없으면 키보드를 아예 못 막음)
+        let anchor = hidGranted ? "Privacy_Accessibility" : "Privacy_ListenEvent"
+        // 2026-12-27 (#54): 설정이 열리지 않았는데도 안내가 사라지고 앱이 꺼졌다 → 경로와 빠진 항목을 다시 보여 주고 다시 열 수 있게 한다.
+        askUntilOpened(ask: { openFailed in
+            let alert = makePermissionAlert(axTrusted: axTrusted, hidGranted: hidGranted, openFailed: openFailed)
+            NSApp.activate(ignoringOtherApps: true)
+            return alert.runModal() == .alertFirstButtonReturn
+        }, open: {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)"),
+               NSWorkspace.shared.open(url) { return true }
+            appLog.error("permission guide: could not open System Settings")
+            return false
+        })
+        NSApp.terminate(nil)
+    }
+
+    func makePermissionAlert(axTrusted: Bool, hidGranted: Bool, openFailed: Bool) -> NSAlert {
         var missing: [String] = []
         if !axTrusted { missing.append(Strings.permissionAccessibility) }
         if !hidGranted { missing.append(Strings.permissionInputMonitoring) }
 
-        // 입력 모니터링이 빠졌으면 그쪽을 먼저 안내한다(이게 없으면 키보드를 아예 못 막음)
-        let openListenEvent = !hidGranted
-        let anchor = openListenEvent ? "Privacy_ListenEvent" : "Privacy_Accessibility"
-        let openButtonTitle = openListenEvent ? Strings.openInputMonitoring : Strings.openAccessibility
-
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = Strings.permissionTitle
+        alert.messageText = openFailed ? Strings.settingsOpenFailedTitle : Strings.permissionTitle
         alert.informativeText = Strings.permissionBody(missing.joined(separator: "\n"))
-        alert.addButton(withTitle: openButtonTitle)
-        alert.addButton(withTitle: Strings.close)
-        NSApp.activate(ignoringOtherApps: true)
-
-        if alert.runModal() == .alertFirstButtonReturn,
-           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") {
-            NSWorkspace.shared.open(url)
-        }
-        NSApp.terminate(nil)
+        alert.addButton(withTitle: hidGranted ? Strings.openAccessibility : Strings.openInputMonitoring)
+        alert.addCancelButton(Strings.close)
+        return alert
     }
 
     func startCleaning() {
@@ -632,11 +710,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if !startEventTap() {
-            appLog.error("quit: could not activate keyboard event tap")
+            // 2026-12-27 (#54): 원인을 권한 하나로 단정하지 않는다 — 지금 권한을 다시 보고 안내를 나눈다.
+            let axTrusted = AXIsProcessTrusted()
+            let hidGranted = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+            appLog.error("quit: could not activate keyboard event tap accessibility=\(axTrusted, privacy: .public) inputMonitoring=\(hidGranted, privacy: .public)")
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = Strings.tapFailedTitle
-            alert.informativeText = Strings.tapFailedBody
+            alert.informativeText = Strings.tapFailedBody(axTrusted: axTrusted, hidGranted: hidGranted)
             alert.addButton(withTitle: Strings.ok)
             closeOverlayWindows()
             alert.runModal()
@@ -647,6 +728,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         isCleaning = true
         remainingSeconds = totalSeconds
         session = CleaningSession(duration: totalSeconds)
+        rememberTheme(theme)
         appLog.notice("cleaning started: screens=\(self.overlayWindows.count, privacy: .public) theme=\(self.theme.id, privacy: .public) art=\(self.themeArt != nil, privacy: .public) limit=\(totalSeconds, privacy: .public)s")
         startTimers()
         startSafetyTimer()
@@ -722,18 +804,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 그림을 못 읽었으면 하늘색 바탕 + 가운데 배치로 물러난다(글자·버튼은 똑같이 그린다).
         let t = themeArt == nil ? plainTheme : theme
 
-        // ── 1) 그림: 3:2 와 그보다 넓은 화면(16:10 · 16:9 · 울트라와이드)은 꽉 채우고(아래 기준 — 위쪽 하늘이 잘린다),
+        // ── 1) 그림: 3:2 와 그보다 넓은 화면(16:10 · 16:9 · 울트라와이드)은 꽉 채우고(넘치는 세로는 장면별 `Theme.cropTop` 만큼 위에서, 나머지는 아래에서 자른다),
         //    그보다 좁은 화면(Sidecar · 4:3 · 세로 모니터)은 폭에 맞춰 아래에 두고 위는 그림을 흐려 잇는다(장면별 `Theme.sky`).
         //    (2026-11-20 #39: 이 주석은 "16:10 보다 넓은 화면"이라고 적혀 있었지만 경계는 처음부터 아래 3:2(1.5)였다)
         //    (2026-11-17: 세로 모니터에서 양옆을 자르면 주인공이 잘렸다 — 시안 실측)
         //    (2026-11-20 #34: 위쪽을 그림 맨 위 색 단색으로 칠하던 것을 흐린 그림으로 바꿨다 — 낮잠이 노란 올리브, 올려다보기가 회색이 됐다)
         var art = NSRect(x: 0, y: 0, width: W, height: H)
         var narrow = false
+        var visible: CGFloat = 1   // 그림 세로 중 화면에 남는 비율 (21:9 약 0.74 · 32:9 약 0.5)
         if let themeArt = themeArt {
             let aspect = themeArt.image.size.width / max(1, themeArt.image.size.height)
             if W / H >= 1.5 {
-                let h = max(H, W / aspect)
-                art = NSRect(x: (W - h * aspect) / 2, y: 0, width: h * aspect, height: h)
+                art = filledArt(size: NSSize(width: W, height: H), aspect: aspect, cropTop: theme.cropTop)
+                visible = H / art.height
             } else {
                 narrow = true
                 art = NSRect(x: 0, y: 0, width: W, height: W / aspect)
@@ -869,9 +952,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let groupW = max(pillW, scW)
         let groupH = pillH + scGap + scH
-        let anchor = point(t.sign)
+        let anchor = point(t.signAnchor(visible: visible))
         let gx = clamp(anchor.x - groupW / 2, margin, W - margin - groupW)
         let gy = clamp(anchor.y, margin, H - margin - groupH)
+
+        // 2026-12-27 (#54): 그림 아래를 자른 화면에서는 제목 자리가 알약까지 내려올 수 있다(올려다보기 32:9) → 알약 바로 위로 올린다.
+        let signBox = NSRect(x: gx, y: gy - hintSize, width: groupW, height: groupH + 2 * hintSize)
+        if visible < 1, title.frame.union(mouseHint.frame).intersects(signBox) {
+            let lift = signBox.maxY - mouseHint.frame.minY
+            mouseHint.frame.origin.y += lift
+            title.frame.origin.y += lift
+        }
 
         let pillX = gx + (groupW - pillW) / 2
         let pillY = gy + scH + scGap
@@ -1051,19 +1142,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case .keyDown, .keyUp:
                     // 🚨 탈출 단축키(2026-08-12): Cmd+Shift+9이면 앱이 스스로 종료한다.
                     // 대부분의 키는 keycode 비교에서 바로 걸러지므로 flags는 '9'일 때만 읽는다.
-                    if event.getIntegerValueField(.keyboardEventKeycode) == kVKANSI9 {
-                        let flags = event.flags
-                        if flags.contains(.maskCommand) && flags.contains(.maskShift) {
-                            if type == .keyDown, let refcon = refcon {
-                                let delegate = Unmanaged<AppDelegate>.fromOpaque(refcon).takeUnretainedValue()
-                                // 이 콜백 안에서 창을 닫고 종료하면 처리 시간이 길어져 macOS가 탭을
-                                // 끊을 수 있다 → 다음 런루프 사이클로 미룬다.
-                                DispatchQueue.main.async { delegate.finishCleaning(reason: .shortcut) }
-                            }
-                            return nil // 다른 앱으로는 전달하지 않는다
-                        }
+                    if isQuitEvent(event, type: type), let refcon = refcon {
+                        let delegate = Unmanaged<AppDelegate>.fromOpaque(refcon).takeUnretainedValue()
+                        // 이 콜백 안에서 창을 닫고 종료하면 처리 시간이 길어져 macOS가 탭을
+                        // 끊을 수 있다 → 다음 런루프 사이클로 미룬다.
+                        DispatchQueue.main.async { delegate.finishCleaning(reason: .shortcut) }
                     }
-                    return nil
+                    return nil // 어떤 키도 다른 앱으로는 전달하지 않는다
 
                 case .flagsChanged:
                     // 🚨 2026-08-12: Caps Lock만 차단하고 나머지 조합키(Cmd·Shift·Option·Control)는
@@ -1135,37 +1220,83 @@ final class PreviewButtonBackdrop: NSView {
     }
 }
 
-// 2026-11-18 (#32): 안내창 문구(권한 · 임시 경로 · 키 차단 실패)를 언어별로 찍어 본다 — 청소 화면 미리보기에는 이 글이 안 나온다.
+// 2026-11-18 (#32): 안내창 문구(권한 · 임시 경로 · 키 차단 실패 · 시작 확인 · 링크 실패)를 언어별로 찍어 본다 — 청소 화면 미리보기에는 이 글이 안 나온다.
 // 사용: DDAKA_LANG=zh-hant-hk .build/debug/ddaka --strings   (DDAKA_LANG 없이 -AppleLanguages "(zh-Hant-HK)" 로 실제 판별도 볼 수 있다)
 if CommandLine.arguments.contains("--strings") {
     print("uiLanguage=\(uiLanguage) zhHantIsHongKong=\(zhHantIsHongKong) preferredLanguages=\(Locale.preferredLanguages)")
     print("zhHant: \(zhHantPrivacyName) · \(zhHantInputMonitoringName) · \(zhHantOpenVerb) | zhHans: \(zhHansPrivacyName) · \(zhHansAccessibilityName)")
     for text in [Strings.translocatedBody, Strings.permissionBody("• A"), Strings.permissionAccessibility, Strings.permissionInputMonitoring,
-                 Strings.openAccessibility, Strings.openInputMonitoring, Strings.tapFailedBody] {
+                 Strings.openAccessibility, Strings.openInputMonitoring,
+                 Strings.tapFailedBody(axTrusted: false, hidGranted: true), Strings.tapFailedBody(axTrusted: true, hidGranted: true)] {
         print("---\n\(text)")
+    }
+    // 2026-12-27 (#54): 버튼이 둘인 안내창은 글과 함께 버튼에 걸린 키도 찍는다 — 언어마다 Esc 가 걸렸는지 테스트가 이 줄을 본다.
+    _ = NSApplication.shared
+    let sample = AppDelegate()
+    for (name, alert) in [("start", sample.makeStartAlert()),
+                          ("permission", sample.makePermissionAlert(axTrusted: true, hidGranted: false, openFailed: false)),
+                          ("settings-failed", sample.makePermissionAlert(axTrusted: true, hidGranted: false, openFailed: true)),
+                          ("link-failed", sample.makeLinkFailureAlert(URL(string: "https://github.com/Hyunjin-Cho/ddaka")!))] {
+        alert.layout()
+        let keys = alert.buttons.map { "\($0.title)[\($0.keyEquivalent == "\r" ? "Return" : $0.keyEquivalent == "\u{1b}" ? "Esc" : "-")]" }
+        print("--- alert \(name): \(keys.joined(separator: " "))\n\(alert.messageText)\n\(alert.informativeText)")
     }
     exit(0)
 }
 
-if let i = CommandLine.arguments.firstIndex(of: "--preview"), i + 1 < CommandLine.arguments.count {
+// 2026-12-27 (#54): 미리보기는 배치 검사의 증거다. 실패를 성공처럼 끝내지 않는다 —
+//   폴더를 빼먹으면(예전에는 실제 앱이 켜졌다) · 없는 장면 · 그림을 못 읽음 · 저장 실패 · 배치 경고면 이유를 stderr 로 찍고 0 이 아닌 코드로 끝낸다.
+func runPreview(_ arguments: [String]) -> Int32 {
+    func complain(_ message: String) { FileHandle.standardError.write(Data("⚠️ \(message)\n".utf8)) }
+    guard let folder = arguments.first, !folder.isEmpty, !folder.hasPrefix("-") else {
+        complain("출력 폴더가 없어. 사용: ddaka --preview <폴더> [장면 id ...]  (장면: \((allThemes + [plainTheme]).map(\.id).joined(separator: " ")))")
+        return 2
+    }
     _ = NSApplication.shared
-    let outDir = URL(fileURLWithPath: CommandLine.arguments[i + 1])
-    try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
-    let wanted = Set(CommandLine.arguments.dropFirst(i + 2))
-    let lang = ProcessInfo.processInfo.environment["DDAKA_LANG"] ?? "en"
+    let outDir = URL(fileURLWithPath: folder)
+    do { try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true) } catch {
+        complain("폴더를 만들지 못했어: \(outDir.path) — \(error.localizedDescription)")
+        return 1
+    }
+    // 파일 이름의 언어는 환경 변수가 아니라 화면에 실제로 그린 언어다.
+    let lang: String
+    switch uiLanguage {
+    case .en: lang = "en"
+    case .ko: lang = "ko"
+    case .ja: lang = "ja"
+    case .zhHans: lang = "zh-hans"
+    case .zhHant: lang = zhHantIsHongKong ? "zh-hant-hk" : "zh-hant"
+    }
     // 2026-11-18 (#31): 2560×1440 추가 — 그림 원본 크기(1:1)이자 Studio Display 기본 크기. 오너가 이 크기로 배치를 검사한다.
     // 2026-11-20 (#34): 1024×768(4:3) 추가 — 세로 모니터 말고도 위쪽을 흐린 그림으로 잇는 좁은 화면(Sidecar·옛 모니터).
     // 2026-11-20 (#39): 1194×834(1.43 — 11인치 iPad 2388×1668 의 절반 · Sidecar 가 이 크기인지는 확인 못 함) 추가 —
     //   3:2 바로 아래 구간이라 위쪽 하늘이 얇다(16:9 그림이면 화면 높이의 19.5% · 9:16 은 68%, 4:3 은 25%).
+    // 2026-12-27 (#54): 울트라와이드 다섯 가지 추가 — 21:9(2560×1080 · 3440×1440)와 32:9(3840×1080 · 5120×1440), 그 사이 2.8:1(3024×1080).
+    //   세로가 잘리는 화면이다.
     let sizes: [NSSize] = [NSSize(width: 1440, height: 900), NSSize(width: 1920, height: 1080), NSSize(width: 2560, height: 1440),
                            NSSize(width: 800, height: 500), NSSize(width: 1080, height: 1920), NSSize(width: 1024, height: 768),
-                           NSSize(width: 1194, height: 834)]
-    for theme in allThemes + [plainTheme] where wanted.isEmpty || wanted.contains(theme.id) {
+                           NSSize(width: 1194, height: 834),
+                           NSSize(width: 2560, height: 1080), NSSize(width: 3440, height: 1440), NSSize(width: 3024, height: 1080),
+                           NSSize(width: 3840, height: 1080), NSSize(width: 5120, height: 1440)]
+    let themes = allThemes + [plainTheme]
+    let wanted = arguments.dropFirst()
+    var problems = 0, written = 0
+    func problem(_ message: String) { complain(message); problems += 1 }
+    for id in wanted where !themes.contains(where: { $0.id == id }) { problem("없는 장면: \(id)") }
+
+    for theme in themes where wanted.isEmpty || wanted.contains(theme.id) {
         let previewer = AppDelegate()
         previewer.theme = theme
-        previewer.themeArt = theme.id == "plain" ? nil : ThemeArt.load(theme)
+        if theme.id != plainTheme.id {
+            guard let art = ThemeArt.load(theme) else {
+                problem("\(theme.id): 그림을 읽지 못했어 — DDAKA_ASSETS=assets 를 줬는지 확인해 줘")
+                continue
+            }
+            previewer.themeArt = art
+        }
         previewer.remainingSeconds = 177
         for size in sizes {
+            let name = "\(theme.id)-\(lang)-\(Int(size.width))x\(Int(size.height))"
             let view = NSView(frame: NSRect(origin: .zero, size: size))
             view.wantsLayer = true
             view.layer?.backgroundColor = (previewer.themeArt?.topColor ?? skyBlueColor).cgColor
@@ -1179,25 +1310,36 @@ if let i = CommandLine.arguments.firstIndex(of: "--preview"), i + 1 < CommandLin
             let items = view.subviews.filter { !($0 is NSImageView) && !($0 is PreviewButtonBackdrop) && !($0 is SkyFadeView) }
             let inner = NSRect(origin: .zero, size: size).insetBy(dx: 24 - 7, dy: 24 - 7)   // 알약 그림자 여유 6pt + 반올림
             for v in items where !inner.contains(v.frame) {
-                print("⚠️ \(theme.id) \(lang) \(Int(size.width))x\(Int(size.height)): \(type(of: v)) 가 여백 밖 \(v.frame)")
+                problem("\(name): \(type(of: v)) 가 여백 밖 \(v.frame)")
             }
             let texts = items.compactMap { $0 as? NSTextField }
             if texts.count >= 2, let pill = items.first(where: { $0 is PillView }) {
                 let caption = texts[0].frame.union(texts[1].frame)
-                if caption.intersects(pill.frame.insetBy(dx: 6, dy: 6)) {
-                    print("⚠️ \(theme.id) \(lang) \(Int(size.width))x\(Int(size.height)): 제목 묶음과 알약이 겹침")
-                }
+                if caption.intersects(pill.frame.insetBy(dx: 6, dy: 6)) { problem("\(name): 제목 묶음과 알약이 겹침") }
             }
-            if let last = view.subviews.last, !(last is OverlayButton) {
-                print("⚠️ \(theme.id) \(lang): 버튼이 맨 위가 아님")
+            if let last = view.subviews.last, !(last is OverlayButton) { problem("\(name): 버튼이 맨 위가 아님") }
+
+            guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+                problem("\(name): 그릴 비트맵을 만들지 못했어")
+                continue
             }
-            guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
             view.cacheDisplay(in: view.bounds, to: rep)
-            let name = "\(theme.id)-\(lang)-\(Int(size.width))x\(Int(size.height)).png"
-            try? rep.representation(using: .png, properties: [:])?.write(to: outDir.appendingPathComponent(name))
+            guard let png = rep.representation(using: .png, properties: [:]) else {
+                problem("\(name): PNG 로 바꾸지 못했어")
+                continue
+            }
+            do {
+                try png.write(to: outDir.appendingPathComponent(name + ".png"))
+                written += 1
+            } catch { problem("\(name): 저장하지 못했어 — \(error.localizedDescription)") }
         }
     }
-    exit(0)
+    print("미리보기 \(written)장 · 문제 \(problems)건 → \(outDir.path)")
+    return problems == 0 ? 0 : 1
+}
+
+if let i = CommandLine.arguments.firstIndex(of: "--preview") {
+    exit(runPreview(Array(CommandLine.arguments.dropFirst(i + 1))))
 }
 #endif
 

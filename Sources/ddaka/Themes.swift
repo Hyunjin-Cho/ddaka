@@ -22,6 +22,15 @@ struct Theme {
     let ink: NSColor       // 제목·안내 글자색 (sRGB)
     let lightText: Bool    // 어두운 그림이라 글자를 밝게 쓰는 장면(밤)
     var sky: SkyExtension = .standard   // 세로·좁은 화면에서 그림 위 빈 하늘을 채우는 방식 (#34)
+    // 2026-12-27 (#54): 16:9 보다 넓은 화면은 그림을 폭에 맞춰 키우고 세로를 자른다(비율은 그대로). 예전에는 늘 위쪽만 잘라서
+    //   올려다보기는 21:9 부터, 노을·정류장·비·가을·낮잠·별똥별은 32:9 에서 동물 얼굴이 잘렸다.
+    //   → 이 높이(v)까지만 위를 자르고, 모자라는 만큼은 아래를 자른다. 1 이면 예전처럼 위만 자른다.
+    //   0.26 은 21:9(위 25.6% 자름)까지는 예전 그대로 두는 값이다. 16:9 와 그보다 좁은 화면에는 영향이 없다.
+    var cropTop: CGFloat = 1
+    var superwideSign: CGPoint? = nil   // 세로가 70% 도 안 남는 화면(약 2.5:1 부터, 32:9 포함)에서만 쓰는 시간·버튼 자리
+
+    /// 시간·버튼 자리. `visible` 은 그림 세로 중 화면에 남는 비율 (21:9 약 0.74 · 2.8:1 약 0.63 · 32:9 약 0.5).
+    func signAnchor(visible: CGFloat) -> CGPoint { visible < 0.7 ? superwideSign ?? sign : sign }
 }
 
 /// 2026-11-20 (#34) 오너 결정(C안): 세로·좁은 화면에서 그림 위 빈 하늘을 단색 대신 **그림 자체를 흐려 잇는다**(새로 그리지 않는다).
@@ -74,11 +83,11 @@ private func uv(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
 
 // 2026-11-17: 글자색은 색채 교수 의견(장면당 짙은 잉크 한 색, 작은 글씨 7:1 이상)으로 시안에서 정했다.
 let allThemes: [Theme] = [
-    Theme(id: "sunset",  caption: uv(1380, 420), sign: uv(1650, 1165), ink: ink(0x2B2552), lightText: false),
+    Theme(id: "sunset",  caption: uv(1380, 420), sign: uv(1650, 1165), ink: ink(0x2B2552), lightText: false, cropTop: 0.26),
     // 2026-11-20 (#34): 바닷가는 위 35% 를 뒤집으면 큰 구름이 흰 기둥처럼 늘어난다 → 위 15% 만, 더 세게 흐린다.
     //   오너 2차: 그래도 남는 세로 구름 줄을 가로로 — 만든 재료만 반시계 90° 돌린다(아래 끝이 그림 윗줄과 다르니 이음매를 섞는다).
     Theme(id: "beach",   caption: uv(460, 300),  sign: uv(1650, 1165), ink: ink(0x0F3B3C), lightText: false,
-          sky: SkyExtension(source: .top(0.15, flip: true), near: 0.06, far: 0.22, turnLeft: true, seam: 0.3)),
+          sky: SkyExtension(source: .top(0.15, flip: true), near: 0.06, far: 0.22, turnLeft: true, seam: 0.3), cropTop: 0.28),
     // 2026-11-20 (#34) 오너 2차: 뒤집은 정류장 지붕이 왼쪽 위 초록 얼룩으로 보였다("180도 돌아간 게 느껴진다")
     //   → 재료의 아래 절반(하늘)만 180° 돌려 위 절반에 한 번 더 — 하늘이 이어지는 느낌.
     //   오너 3차: 그래도 위쪽 분홍 구름이 거꾸로인 게 보인다 → 반시계 90° 돌려 봤고,
@@ -87,17 +96,17 @@ let allThemes: [Theme] = [
     Theme(id: "busstop", caption: uv(1300, 250), sign: uv(1620, 1190), ink: ink(0x163240), lightText: false,
           sky: SkyExtension(source: .patch(CGRect(x: 0.60, y: 0, width: 0.35, height: 0.15)), near: 0.015, far: 0.02, seam: 0.3,
                             overlays: [.init(patch: CGRect(x: 0.30, y: 0.05, width: 0.21, height: 0.15), center: CGPoint(x: 0.70, y: 0.18), width: 0.42),
-                                       .init(patch: CGRect(x: 0.76, y: 0.14, width: 0.24, height: 0.15), center: CGPoint(x: 0.40, y: 0.62), width: 0.50)])),
+                                       .init(patch: CGRect(x: 0.76, y: 0.14, width: 0.24, height: 0.15), center: CGPoint(x: 0.40, y: 0.62), width: 0.50)]), cropTop: 0.26),
     // 2026-11-20 (#34): 비 오는 날은 위 가장자리에 나무줄기가 걸쳐 있어 뒤집어 늘이면 세로 기둥이 된다.
     //   그림 위에 나무 윗부분이 없어 수관을 이을 수는 없다 → 오른쪽 위 안개 낀 하늘 조각으로 채우고, 이음매 위 35% 만
     //   뒤집은 그림(나무)을 섞어 나무가 위로 갈수록 안개에 잠기게 한다(오너 3차: "진짜 자연스럽다").
     Theme(id: "rain",    caption: uv(1560, 200), sign: uv(1650, 1165), ink: ink(0x22403A), lightText: false,
-          sky: SkyExtension(source: .patch(CGRect(x: 0.66, y: 0, width: 0.34, height: 0.28)), near: 0.03, far: 0.10, seam: 0.35)),
+          sky: SkyExtension(source: .patch(CGRect(x: 0.66, y: 0, width: 0.34, height: 0.28)), near: 0.03, far: 0.10, seam: 0.35), cropTop: 0.20),
     // 2026-11-20 (#34) 오너 2차: 뒤집으면 오른쪽 노을빛이 오른쪽 위 구석에 떨어져 동떨어져 보였다 → 시계 90° 돌려 봤고,
     //   오너 3차: 노을빛 없이 파란 하늘만 → 왼쪽 위 파란 하늘 조각(풀 줄기·비행운·노을 없음)으로 채운다. 이음매는 섞는다.
     Theme(id: "walk",    caption: uv(560, 250),  sign: uv(1650, 1165), ink: ink(0x1E3550), lightText: false,
-          sky: SkyExtension(source: .patch(CGRect(x: 0, y: 0, width: 0.48, height: 0.24)), near: 0.03, far: 0.10, seam: 0.3)),
-    Theme(id: "autumn",  caption: uv(520, 230),  sign: uv(300, 1165),  ink: ink(0x1E3550), lightText: false),
+          sky: SkyExtension(source: .patch(CGRect(x: 0, y: 0, width: 0.48, height: 0.24)), near: 0.03, far: 0.10, seam: 0.3), cropTop: 0.34),
+    Theme(id: "autumn",  caption: uv(520, 230),  sign: uv(300, 1165),  ink: ink(0x1E3550), lightText: false, cropTop: 0.30),
     // 2026-11-18 (#31) 오너 지정 — 그림 격자(왼→오 0~10, 아래→위 0~10)로 글자 묶음 가운데 = (8, 7.6), 알약 가운데 = (3, 1).
     //   예전 자리(1080, 115 · 1120, 1180)는 글자가 큰 별똥별 꼬리 두 줄 위에 걸렸다(2560×1440 미리보기 50장 검사).
     //   처음 지정한 (8, 8) 은 제목 왼쪽 끝이 오른쪽 별똥별의 파란 별 머리에 닿아서(2560·1920·1440), 오너가 비교 시안을 보고 (8, 7.6) 으로.
@@ -109,14 +118,18 @@ let allThemes: [Theme] = [
     //   별(오너 3차: 흐리게 · 더 무작위로 · 크기도 흐림 세기도 제각각 — `makeStarLayer`). 9:16 제목 뒤 명암비 중앙 6.1:1.
     Theme(id: "night",   caption: uv(1600, 288), sign: uv(533, 1135), ink: ink(0xFFF6E6), lightText: true,
           // 오너 4차: 이음매를 비처럼 이어 올리되 그 절반(비 35% → 17.5%).
-          sky: SkyExtension(source: .patch(CGRect(x: 0.82, y: 0, width: 0.18, height: 0.17)), near: 0.03, far: 0.10, seam: 0.175, stars: true)),
+          sky: SkyExtension(source: .patch(CGRect(x: 0.82, y: 0, width: 0.18, height: 0.17)), near: 0.03, far: 0.10, seam: 0.175, stars: true),
+          // 2026-12-27 (#54): 제목을 2026-11-18 에 정한 자리에 둘 수 있는 만큼만 위를 자른다 — 더 자르면 제목이 별똥별 꼬리 위로 내려온다.
+          //   32:9 에서는 왼쪽 아래가 큰 별똥별 꼬리라 알약을 오른쪽 풀밭으로 옮긴다.
+          cropTop: 0.15, superwideSign: CGPoint(x: 0.88, y: 1)),
     // 2026-11-20 (#34) 오너 2차: 강아지가 안 걸리는 위 30% 를 뒤집지 않고 그대로 위로 늘여 흐린다(위가 밝은 빛, 이음매 쪽이 풀).
     //   오너 4차: 이음매를 비만큼(35%) 이어 올린다 — 늘이지 않은 거울로.
     //   오너 5~8차: 거울에 강아지·고양이가 비치는 게 걸려 강아지 위 띠를 원근 바닥으로 깔아 봤다(사선 소실점 27°·35°, 공기 원근,
     //   넓은 그늘 들어 올리기, 흐림 세기 세 안까지). 오너 8차 결론: 4차 시안 '거울 35% · 이음매 흐림 1.5%'로 돌아간다
     //   ("결국 원복") — 원근 바닥·그늘 들어 올리기·공기 원근·trim 코드는 걷어 냈다(커밋 3f73ec8 에 남아 있다).
     Theme(id: "nap",     caption: uv(520, 170),  sign: uv(1650, 1165), ink: ink(0x23402F), lightText: false,
-          sky: SkyExtension(source: .top(0.30, flip: false), near: 0.015, far: 0.10, seam: 0.35, seamMirror: true)),
+          sky: SkyExtension(source: .top(0.30, flip: false), near: 0.015, far: 0.10, seam: 0.35, seamMirror: true),
+          cropTop: 0.12, superwideSign: CGPoint(x: 0.91, y: 1)),   // 32:9 에서는 원래 알약 자리가 고양이 몸 위다 → 오른쪽 풀밭
     // 2026-11-20 (#34) 오너 2차: 꽉 채워 흐리면 큰 해와 털 덩어리가 보였다 → "하늘과 구름이 보여야".
     //   오너 3차: 구름 조각을 통째로 채우면 구름이 그림 바로 위에 붙어 어색하다 → 구름 없는 가운데 하늘 조각을 바탕으로 깔고,
     //   오른쪽 구름 조각을 가장자리를 부드럽게 따서 빈 하늘 가운데 오른쪽에 얹는다.
@@ -130,23 +143,35 @@ let allThemes: [Theme] = [
     //   → 이어 올린 거울에서만 목줄을 지운다(`liftNoCollar`).
     Theme(id: "lookup",  caption: uv(960, 560),  sign: uv(960, 1180),  ink: ink(0x1E3A5C), lightText: false,
           sky: SkyExtension(source: .patch(CGRect(x: 0.42, y: 0.33, width: 0.20, height: 0.29)), near: 0.015, far: 0.02,
-                            seam: 0.0875, seamMirror: true, liftNoCollar: true)),
-    Theme(id: "snow",    caption: uv(520, 230),  sign: uv(1650, 1165), ink: ink(0x33405A), lightText: false),
+                            seam: 0.0875, seamMirror: true, liftNoCollar: true),
+          cropTop: 0),   // 2026-12-27 (#54): 동물이 그림 윗변에서 내려다본다 — 위는 자르지 않는다
+    Theme(id: "snow",    caption: uv(520, 230),  sign: uv(1650, 1165), ink: ink(0x33405A), lightText: false, cropTop: 0.26),
 ]
 
 /// 그림을 못 읽었을 때 쓰는 배치 — 예전 하늘색 바탕에 가운데 정렬(글자색은 하늘색 위에서 읽히는 짙은 청록).
 let plainTheme = Theme(id: "plain", caption: CGPoint(x: 0.5, y: 0.42), sign: CGPoint(x: 0.5, y: 0.86),
                        ink: ink(0x1F4B5E), lightText: false)
 
-private let lastThemeKey = "lastThemeID"
+let lastThemeKey = "lastThemeID"
+
+/// 화면을 꽉 채우는 그림 자리(왼쪽 아래가 원점). 넘치는 세로는 위에서 `cropTop` 까지만, 나머지는 아래에서 자른다. 안 넘치면 y 는 0 이다.
+/// y 는 정수로 맞춘다 — 그림이 1:1 로 깔리는 화면(2560×1080)에서 반 픽셀 어긋나면 흐려진다. 올림이라 위에 빈틈이 생기지 않는다.
+func filledArt(size: NSSize, aspect: CGFloat, cropTop: CGFloat) -> NSRect {
+    let h = max(size.height, size.width / aspect)
+    return NSRect(x: (size.width - h * aspect) / 2, y: min(0, (size.height - h * (1 - cropTop)).rounded(.up)), width: h * aspect, height: h)
+}
 
 /// 랜덤으로 하나 고른다. 바로 전에 나온 장면은 빼고 고른다(같은 그림이 연달아 나오면 "랜덤"이 고장 난 것처럼 보인다).
-func pickTheme() -> Theme {
-    let last = UserDefaults.standard.string(forKey: lastThemeKey)
+func pickTheme(defaults: UserDefaults = .standard) -> Theme {
+    let last = defaults.string(forKey: lastThemeKey)
     let pool = allThemes.filter { $0.id != last }
-    let theme = (pool.isEmpty ? allThemes : pool).randomElement() ?? allThemes[0]
-    UserDefaults.standard.set(theme.id, forKey: lastThemeKey)
-    return theme
+    return (pool.isEmpty ? allThemes : pool).randomElement() ?? allThemes[0]
+}
+
+/// 2026-12-27 (#54): 고르는 것과 기록을 나눴다 — 청소가 실제로 시작된 뒤에만 부른다.
+/// 고를 때 바로 적으면, 시작하지 못한 실행의 장면이 "직전 그림"이 되어 실제로 본 그림이 연달아 나올 수 있었다.
+func rememberTheme(_ theme: Theme, defaults: UserDefaults = .standard) {
+    defaults.set(theme.id, forKey: lastThemeKey)
 }
 
 // MARK: - 번들 자원
