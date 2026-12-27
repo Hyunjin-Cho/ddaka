@@ -201,13 +201,15 @@ struct ThemeArt {
               let image = NSImage(contentsOf: url),
               let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         // 맨 위 8줄을 1×1 로 줄여 그리면 그 평균색이 남는다.
-        var px = [UInt8](repeating: 0, count: 4)
+        // 2026-12-27 (#57): 그릴 자리를 배열 주소(&px)로 넘기지 않는다 — 그 주소는 CGContext 를 만드는 동안만 유효하다. 메모리는 CGContext 가 갖는다.
+        var px: [UInt8] = [0, 0, 0]
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
         if let strip = cg.cropping(to: CGRect(x: 0, y: 0, width: cg.width, height: 8)),
-           let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+           let ctx = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
             ctx.interpolationQuality = .medium
             ctx.draw(strip, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            if let data = ctx.data { px = (0..<3).map { data.load(fromByteOffset: $0, as: UInt8.self) } }
         }
         let top = NSColor(srgbRed: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255, blue: CGFloat(px[2]) / 255, alpha: 1)
         return ThemeArt(image: image, cgImage: cg, topColor: top)
@@ -292,6 +294,7 @@ func shortcutAttributed(_ text: String, size: CGFloat, color: NSColor, shadow: N
 /// 글자마다 같은 폭 칸에 가운데 맞춰 그린다(시안 ui.js 와 같은 방식).
 final class CountdownView: NSView {
     var text = "00:00" { didSet { if text != oldValue { needsDisplay = true } } }
+    var seconds = 0 // VoiceOver 가 읽을 남은 시간
     let font: NSFont
     let color: NSColor
     private let digitCell: CGFloat
@@ -324,6 +327,16 @@ final class CountdownView: NSView {
             s.draw(at: NSPoint(x: x + (cell - w) / 2, y: y), withAttributes: attrs)
             x += cell
         }
+    }
+
+    // 2026-12-27 (#57): 직접 그린 글자라 VoiceOver 에는 아무것도 없었다. "02:57"은 시각으로 읽힐 수 있어 "2분 57초" 꼴로 준다.
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .staticText }
+    override func accessibilityValue() -> Any? {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.minute, .second]
+        formatter.unitsStyle = .full
+        return formatter.string(from: TimeInterval(seconds)) ?? text
     }
 }
 

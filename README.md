@@ -161,7 +161,9 @@ macOS 기본 앱 '단축어' 검색 (보라색배경 아이콘)
 | 밝기·볼륨 등 미디어 키 | 차단 |
 | Touch ID 키 | **통과 — macOS 가 처리하는 정상 동작.** 한 번 누르면 화면이 잠기고, 빠르게 세 번 누르면 「손쉬운 사용 단축키」 창이 뜹니다. 잠금을 풀면 청소 화면이 그대로 이어집니다 |
 | 🌐(fn) 키 | **통과** — 청소 화면에는 입력 칸이 없어서 그대로 지나갑니다 |
-| Cmd + Shift + 9 (⌘⇧9) | 앱이 감지해 **즉시 종료** (다른 앱에는 전달하지 않음). ⌥·⌃ 가 함께 눌려 있거나 꾹 눌러 반복되는 입력이면 종료하지 않습니다 |
+| 보조 키 (⌘ ⌥ ⌃ ⇧) | **통과** — 이 키만으로는 글자가 입력되지 않습니다. 두 번 눌러 Siri나 받아쓰기를 여는 설정을 켜 두셨다면 열릴 수 있습니다. Caps Lock 은 차단합니다 |
+| Touch Bar | 차단하지 않음 — 닦아는 키보드 입력만 막습니다 |
+| Cmd + Shift + 9 (⌘⇧9) | 앱이 감지해 **즉시 종료** (다른 앱에는 전달하지 않음). ⌥·⌃ 가 함께 눌려 있거나 꾹 눌러 반복되는 입력이면 종료하지 않습니다. 누른 채로 있으면 9 를 뗄 때까지 차단이 이어집니다 |
 | 마우스 · 트랙패드 | 차단하지 않음 |
 
 ## 안전장치
@@ -178,6 +180,9 @@ macOS 기본 앱 '단축어' 검색 (보라색배경 아이콘)
 - **두 번 실행되지 않도록 막아 두었습니다.** 차단하는 앱이 둘이면 탈출 단축키를 눌러도 하나만 꺼지고
   나머지가 계속 막기 때문입니다. macOS 27에서 동작을 확인했습니다.
   설령 막히지 않더라도 위의 자동 해제 장치들이 각 인스턴스마다 그대로 돌아갑니다
+- **막을 수 없을 때는 시작하지 않습니다.** 암호를 묻는 창이나 터미널의 '보안 키보드 엔트리'처럼 다른 앱이 키보드 입력을
+  보호하고 있으면 macOS 가 차단을 허용하지 않습니다. 이때는 이유를 알려 드리고, 청소 중에 그렇게 되면 청소를 끝냅니다 (v1.7)
+- 청소하는 동안에는 맥이 저절로 잠들지 않습니다. 덮개를 닫는 등 맥이 잠들 때는 먼저 청소를 끝냅니다 (v1.7)
 
 ## 문제가 생겼을 때 (로그)
 
@@ -193,7 +198,8 @@ v1.2부터 닦아는 청소가 **어떻게 끝났는지**를 macOS 로그에 남
 
 - `reason=` 뒤가 종료 이유입니다 — `done-button`(버튼) · `countdown`(3분) · `shortcut`(⌘⇧9) ·
   `safety-timer`(190초 안전 타이머) · `screens-gone`(화면이 모두 사라짐) ·
-  `tap-lost`(키보드 차단이 꺼져 청소를 종료함)
+  `tap-lost`(키보드 차단이 꺼져 청소를 종료함) · `secure-input`(다른 앱이 키보드 입력을 보호해 종료함) ·
+  `sleep`(맥이 잠들기 전에 종료함)
 - 195초 강제 종료가 동작했다면 `hard kill` 이 남습니다
 - v1.3부터 시작 줄에 `theme=` (그날 나온 그림의 이름)과 `art=` (그림을 읽었는지 — `false` 면 하늘색 바탕으로 물러난 것)가 함께 남습니다
 - 🔒 **키 입력 내용은 기록하지 않습니다.** 남는 것은 시작·종료, 종료 이유, 권한 상태 같은 앱의 동작뿐입니다
@@ -369,7 +375,9 @@ Now **⌘⇧9** → **Start** in the confirmation → cleaning starts; **⌘⇧9
 | Media keys (brightness, volume, …) | Blocked |
 | Touch ID key | **Passes through — macOS handles it, which is normal.** One press locks the screen; three quick presses open the Accessibility Shortcuts panel. Unlock and the cleaning screen carries on |
 | 🌐 (fn) key | **Passes through** — the cleaning screen has no text field, so the press simply goes by |
-| Cmd + Shift + 9 (⌘⇧9) | Caught by the app to **quit immediately** (never passed to other apps). It does not quit when ⌥ or ⌃ is also down, or while the keys are held and repeating |
+| Modifier keys (⌘ ⌥ ⌃ ⇧) | **Pass through** — on their own they type nothing. If you have Siri or Dictation set to open with a double press, it may open. Caps Lock is blocked |
+| Touch Bar | Not blocked — ddaka only blocks keyboard input |
+| Cmd + Shift + 9 (⌘⇧9) | Caught by the app to **quit immediately** (never passed to other apps). It does not quit when ⌥ or ⌃ is also down, or while the keys are held and repeating. If you keep holding the keys, blocking continues until you let go of 9 |
 | Mouse / trackpad | Not blocked |
 
 ## Safety nets
@@ -386,6 +394,11 @@ independent mechanisms are layered on top of each other.
 - **A second instance is prevented.** With two blockers running, the escape shortcut would quit only
   one and the other would keep blocking. Verified on macOS 27. Even if
   it were not prevented, every automatic release above still runs per instance
+- **It does not start when it cannot block.** While another app is protecting keyboard input — a password prompt, or
+  Secure Keyboard Entry in Terminal — macOS does not allow blocking. ddaka tells you why, and if it happens during a
+  cleaning, the cleaning ends (v1.7)
+- Your Mac does not go to sleep on its own during a cleaning. If it is put to sleep, for example by closing the lid,
+  the cleaning ends first (v1.7)
 
 ## If something goes wrong (logs)
 
@@ -399,7 +412,8 @@ released late or something looked wrong, run this in Terminal and attach the out
 
 - The word after `reason=` is why it ended — `done-button` · `countdown` (3 minutes) · `shortcut` (⌘⇧9) ·
   `safety-timer` (the 190-second safety timer) · `screens-gone` (every display disappeared) ·
-  `tap-lost` (keyboard blocking became unavailable)
+  `tap-lost` (keyboard blocking became unavailable) · `secure-input` (another app was protecting keyboard input) ·
+  `sleep` (the Mac was about to sleep)
 - If the 195-second hard stop fired, you will see `hard kill`
 - Since v1.3 the start line also carries `theme=` (which illustration was shown) and `art=` (whether it loaded — `false` means it fell back to the plain sky-blue background)
 - 🔒 **Keystrokes are never logged.** Only what the app itself did is recorded — start and end,
